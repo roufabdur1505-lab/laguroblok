@@ -1,0 +1,3866 @@
+--// ====================================================
+--// 🔷 MAZZ ROUF HUB v8.2.0 (Aimbot Nearest + Animasi + Music Full + VR)
+--// GUI custom v8.1.2, teks/outline/logo gaya W424_UI, pemilih emote & animasi = dropdown
+--// ====================================================
+
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local Workspace = game:GetService("Workspace")
+local UserInputService = game:GetService("UserInputService")
+local Lighting = game:GetService("Lighting")
+local CoreGui = game:GetService("CoreGui")
+local TweenService = game:GetService("TweenService")
+local TeleportService = game:GetService("TeleportService")
+local LocalPlayer = Players.LocalPlayer
+local Camera = workspace.CurrentCamera
+local PlayerGui = LocalPlayer:WaitForChild("PlayerGui")
+
+workspace:GetPropertyChangedSignal("CurrentCamera"):Connect(function()
+	if workspace.CurrentCamera then Camera = workspace.CurrentCamera end
+end)
+
+local function log(msg, isError)
+	local prefix = isError and "[❌] " or "[✅] "
+	print(prefix .. tostring(msg))
+end
+log("Script dimulai...")
+
+if shared.SteoryHub_Cleanup then
+	pcall(shared.SteoryHub_Cleanup)
+end
+
+pcall(function()
+	TeleportService:SetTeleportGui(nil)
+end)
+
+pcall(function()
+	if CoreGui:FindFirstChild("MazzRouFToolsClean") then CoreGui.MazzRouFToolsClean:Destroy() end
+	if PlayerGui:FindFirstChild("MazzRouFToolsClean") then PlayerGui.MazzRouFToolsClean:Destroy() end
+	if PlayerGui:FindFirstChild("MazzMusicPlayer") then PlayerGui.MazzMusicPlayer:Destroy() end
+	if PlayerGui:FindFirstChild("ShiftlockLogo") then PlayerGui.ShiftlockLogo:Destroy() end
+	if CoreGui:FindFirstChild("MazzMusicPlayer") then CoreGui.MazzMusicPlayer:Destroy() end
+	if CoreGui:FindFirstChild("ShiftlockLogo") then CoreGui.ShiftlockLogo:Destroy() end
+	if CoreGui:FindFirstChild("AnimMenuZero") then CoreGui.AnimMenuZero:Destroy() end
+	if PlayerGui:FindFirstChild("AnimMenuZero") then PlayerGui.AnimMenuZero:Destroy() end
+	if _G.FullbrightConn then _G.FullbrightConn:Disconnect() _G.FullbrightConn = nil end
+end)
+
+pcall(function()
+	local cam = workspace.CurrentCamera
+	cam.CameraType = Enum.CameraType.Custom
+	local char = LocalPlayer.Character
+	if char then
+		local hum = char:FindFirstChildOfClass("Humanoid")
+		if hum then cam.CameraSubject = hum end
+		for _, p in ipairs(char:GetDescendants()) do
+			if p:IsA("BasePart") then p.Anchored = false end
+		end
+	end
+end)
+
+local targetParent = CoreGui
+local successParent = pcall(function()
+	local testGui = Instance.new("ScreenGui")
+	testGui.Parent = CoreGui
+	testGui:Destroy()
+end)
+
+if not successParent then
+	targetParent = PlayerGui
+	log("CoreGui diproteksi/diblokir game, menggunakan PlayerGui", true)
+else
+	log("GUI dipasang di CoreGui (Aman dari Teleportasi)")
+end
+
+-- FUNGSI LOADING SCREEN
+local function showLoadingScreen()
+	local loadingGui = Instance.new("ScreenGui")
+	loadingGui.Name = "MazzLoadingScreen"
+	loadingGui.ResetOnSpawn = false
+	loadingGui.IgnoreGuiInset = true
+	loadingGui.DisplayOrder = 2147483647
+	loadingGui.Parent = targetParent
+
+	local loadingFrame = Instance.new("Frame", loadingGui)
+	loadingFrame.Size = UDim2.new(1, 0, 1, 0)
+	loadingFrame.BackgroundTransparency = 1 -- Transparan
+	loadingFrame.BorderSizePixel = 0
+
+	-- TEKS LOADING
+	local loadingText = Instance.new("TextLabel", loadingFrame)
+	loadingText.Size = UDim2.new(1, 0, 0, 50)
+	loadingText.Position = UDim2.new(0, 0, 0.5, -40)
+	loadingText.BackgroundTransparency = 1
+	loadingText.Text = "Loading RouF Hub..."
+	loadingText.TextColor3 = Color3.fromRGB(170, 0, 255)
+	loadingText.Font = Enum.Font.GothamBold
+	loadingText.TextSize = 24
+
+	-- BAR LOADING
+	local loadingBarBg = Instance.new("Frame", loadingFrame)
+	loadingBarBg.Size = UDim2.new(0, 300, 0, 10)
+	loadingBarBg.Position = UDim2.new(0.5, -150, 0.5, 20)
+	loadingBarBg.BackgroundColor3 = Color3.fromRGB(30, 30, 40)
+	loadingBarBg.BorderSizePixel = 0
+	Instance.new("UICorner", loadingBarBg).CornerRadius = UDim.new(1, 0)
+
+	local loadingBarFill = Instance.new("Frame", loadingBarBg)
+	loadingBarFill.Size = UDim2.new(0, 0, 1, 0)
+	loadingBarFill.BackgroundColor3 = Color3.fromRGB(170, 0, 255)
+	loadingBarFill.BorderSizePixel = 0
+	Instance.new("UICorner", loadingBarFill).CornerRadius = UDim.new(1, 0)
+
+	-- TEKS PERSENTASE
+	local percentText = Instance.new("TextLabel", loadingFrame)
+	percentText.Size = UDim2.new(1, 0, 0, 30)
+	percentText.Position = UDim2.new(0, 0, 0.5, 40)
+	percentText.BackgroundTransparency = 1
+	percentText.Text = "0%"
+	percentText.TextColor3 = Color3.fromRGB(255, 255, 255)
+	percentText.Font = Enum.Font.GothamBold
+	percentText.TextSize = 18
+
+	-- ANIMASI ANGKA PERSEN (0% sampai 100%)
+	task.spawn(function()
+		for i = 1, 100 do
+			if not percentText or not percentText.Parent then break end
+			percentText.Text = i .. "%"
+			task.wait(0.015) -- Kecepatan naiknya persen
+		end
+	end)
+
+	-- ANIMASI BAR UNGU
+	TweenService:Create(loadingBarFill, TweenInfo.new(1.5, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {Size = UDim2.new(1, 0, 1, 0)}):Play()
+	
+	task.wait(2) -- Waktu tunggu loading (2 detik)
+	loadingGui:Destroy()
+end
+
+local screenGui = Instance.new("ScreenGui")
+screenGui.Name = "MazzRouFToolsClean"
+screenGui.ResetOnSpawn = false
+screenGui.IgnoreGuiInset = true
+screenGui.DisplayOrder = 2147483647
+screenGui.ZIndexBehavior = Enum.ZIndexBehavior.Global
+screenGui.Archivable = true
+screenGui.Parent = targetParent
+task.wait(0.1)
+if screenGui.Parent == nil then
+	log("ScreenGui GAGAL dipasang!", true)
+	return
+end
+log("ScreenGui aktif")
+
+local shiftlockGui = Instance.new("ScreenGui")
+shiftlockGui.Name = "ShiftlockLogo"
+shiftlockGui.ResetOnSpawn = false
+shiftlockGui.IgnoreGuiInset = true
+shiftlockGui.DisplayOrder = 2147483647
+shiftlockGui.Archivable = true
+shiftlockGui.Parent = targetParent
+
+local shiftlockIcon = Instance.new("ImageLabel", shiftlockGui)
+shiftlockIcon.Name = "Logo"
+shiftlockIcon.Size = UDim2.new(0, 30, 0, 30)
+shiftlockIcon.Position = UDim2.new(0.5, -15, 0.5, -15)
+shiftlockIcon.BackgroundTransparency = 1
+shiftlockIcon.Image = "rbxassetid://3926305904"
+shiftlockIcon.ImageColor3 = Color3.fromRGB(255, 255, 255)
+shiftlockIcon.ImageTransparency = 0.3
+shiftlockIcon.Visible = false
+
+local COLOR_BG = Color3.fromRGB(20, 20, 24)
+local COLOR_HEADER = Color3.fromRGB(28, 28, 34)
+local COLOR_ACCENT = Color3.fromRGB(170, 0, 255)
+local COLOR_BTN_OFF = Color3.fromRGB(45, 45, 55)
+local COLOR_TEXT = Color3.fromRGB(230, 230, 230)
+local COLOR_TEXT_DIM = Color3.fromRGB(140, 140, 150)
+
+-- NILAI TIDAK DIKETAHUI: isi dengan asset id logo kamu (angka saja, tanpa "rbxassetid://").
+-- Kosong = logo tetap teks "RouF" dan header tanpa gambar.
+local LOGO_ID = ""
+
+-- satu table untuk helper/elemen baru (hemat batas 200 variabel local)
+local EX = {}
+function EX.Notify(title, text, dur)
+	pcall(function()
+		game:GetService("StarterGui"):SetCore("SendNotification", {
+			Title = tostring(title), Text = tostring(text), Duration = dur or 2,
+		})
+	end)
+end
+
+local AimConfig = { Smoothness = 0.25, AimOffset = 1.5 }
+
+local function makeDraggable(frame, dragArea)
+	local activeInput = nil
+	local dragStart = nil
+	local startPos = nil
+	local dragThreshold = 15
+	local hasMoved = false
+	local targetArea = dragArea or frame
+
+	targetArea.InputBegan:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+			if not activeInput then
+				activeInput = input
+				hasMoved = false
+				dragStart = input.Position
+				startPos = frame.Position
+				input.Changed:Connect(function()
+					if input.UserInputState == Enum.UserInputState.End then
+						activeInput = nil
+						task.wait(0.1)
+						hasMoved = false
+					end
+				end)
+			end
+		end
+	end)
+
+	UserInputService.InputChanged:Connect(function(input)
+		if input == activeInput and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
+			local delta = input.Position - dragStart
+			if math.abs(delta.X) > dragThreshold or math.abs(delta.Y) > dragThreshold then
+				hasMoved = true
+			end
+			if hasMoved then
+				frame.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + delta.X, startPos.Y.Scale, startPos.Y.Offset + delta.Y)
+			end
+		end
+	end)
+end
+
+local floatBtn = Instance.new("TextButton", screenGui)
+floatBtn.Name = "LogoButton"
+floatBtn.Size = UDim2.new(0, 65, 0, 65)
+floatBtn.Position = UDim2.new(1, -80, 0.5, -32.5)
+floatBtn.BackgroundColor3 = Color3.fromRGB(15, 15, 25)
+floatBtn.BackgroundTransparency = 0.3
+floatBtn.Text = "RouF"
+floatBtn.TextColor3 = COLOR_ACCENT
+floatBtn.Font = Enum.Font.Antique
+floatBtn.TextSize = 20
+floatBtn.Active = true
+floatBtn.Visible = true
+floatBtn.ZIndex = 1000
+floatBtn.AutoButtonColor = false
+floatBtn.ClipsDescendants = false
+
+Instance.new("UICorner", floatBtn).CornerRadius = UDim.new(1, 0)
+
+local LogoStroke = Instance.new("UIStroke", floatBtn)
+LogoStroke.Color = COLOR_ACCENT
+LogoStroke.Thickness = 2
+LogoStroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+
+makeDraggable(floatBtn, floatBtn)
+
+if LOGO_ID ~= "" then
+	floatBtn.Text = ""
+	local fimg = Instance.new("ImageLabel", floatBtn)
+	fimg.Size = UDim2.new(1, -12, 1, -12)
+	fimg.Position = UDim2.new(0, 6, 0, 6)
+	fimg.BackgroundTransparency = 1
+	fimg.Image = "rbxassetid://" .. LOGO_ID
+	fimg.ZIndex = 1001
+	Instance.new("UICorner", fimg).CornerRadius = UDim.new(1, 0)
+end
+
+-- ====================================================
+-- UI BARU : sidebar kiri (bagian) + konten kanan (fitur)
+-- ====================================================
+local COLOR_PANEL = Color3.fromRGB(24, 24, 28)
+local COLOR_SIDE  = Color3.fromRGB(19, 19, 23)
+local COLOR_SEL   = Color3.fromRGB(46, 46, 56)
+local COLOR_LINE  = Color3.fromRGB(54, 54, 66)
+
+local mainFrame = Instance.new("Frame", screenGui)
+local scrollFrame, searchBox, clearBtn = nil, nil, nil
+local allSections = {}
+local UI = {
+	pages = {}, side = {}, cat = nil,
+	cats = {
+		{"Info", "💡"}, {"Aimbot", "🎯"}, {"Visual", "👁"}, {"Gerakan", "🏃"},
+		{"Kamera", "🎥"}, {"Karakter", "🎭"}, {"Musik", "🎵"},
+	},
+	sectionCat = {
+		["TENTANG"] = "Info",
+		["SYSTEM BOOSTS"] = "Visual", ["VISUAL ESP"] = "Visual",
+		["AIMBOT SYSTEM"] = "Aimbot",
+		["SPEED BYPASS"] = "Gerakan", ["MOVEMENT"] = "Gerakan", ["SHIFTLOCK"] = "Gerakan", ["TELEPORT GROOVE"] = "Gerakan", ["VR SYSTEM"] = "Gerakan",
+		["FREECAM & CAMERA"] = "Kamera", ["SPECTATOR SYSTEM"] = "Kamera",
+		["EMOTE PLAYER"] = "Karakter", ["ANIMASI PLAYER"] = "Karakter", ["INVISIBLE"] = "Karakter",
+		["MUSIC PLAYER"] = "Musik",
+	},
+}
+
+function UI.select(name)
+	UI.cat = name
+	for cat, page in pairs(UI.pages) do page.Visible = (cat == name) end
+	for cat, b in pairs(UI.side) do
+		local on = (cat == name)
+		b.btn.BackgroundTransparency = on and 0.5 or 1
+		b.btn.TextColor3 = on and Color3.new(1, 1, 1) or COLOR_TEXT_DIM
+		b.bar.Visible = on
+	end
+end
+
+do
+	local vp = Camera and Camera.ViewportSize or Vector2.new(800, 450)
+	local WIN_W = math.clamp(vp.X - 30, 380, 620)
+	local WIN_H = math.clamp(vp.Y - 30, 270, 400)
+	local SIDE_W = WIN_W < 480 and 124 or 150
+
+	mainFrame.Name = "MainFrame"
+	mainFrame.Size = UDim2.new(0, WIN_W, 0, WIN_H)
+	mainFrame.Position = UDim2.new(0.5, -WIN_W / 2, 0.5, -WIN_H / 2)
+	mainFrame.BackgroundColor3 = COLOR_PANEL
+	mainFrame.BackgroundTransparency = 0.5
+	mainFrame.BorderSizePixel = 0
+	mainFrame.Visible = false
+	mainFrame.Active = true
+	mainFrame.ClipsDescendants = true
+	mainFrame.ZIndex = 10
+	Instance.new("UICorner", mainFrame).CornerRadius = UDim.new(0, 12)
+	local mainStroke = Instance.new("UIStroke", mainFrame)
+	mainStroke.Color = COLOR_ACCENT
+	mainStroke.Thickness = 1.5
+
+	-- HEADER
+	local header = Instance.new("Frame", mainFrame)
+	header.Size = UDim2.new(1, 0, 0, 46)
+	header.BackgroundColor3 = COLOR_HEADER
+	header.BackgroundTransparency = 0.5
+	header.BorderSizePixel = 0
+	header.ZIndex = 11
+
+	local title = Instance.new("TextLabel", header)
+	title.Size = UDim2.new(1, -70, 0, 22)
+	title.Position = UDim2.new(0, 16, 0, 6)
+	title.BackgroundTransparency = 1
+	title.Text = "MAZZ ROUF HUB"
+	title.TextColor3 = Color3.new(1, 1, 1)
+	title.Font = Enum.Font.GothamBold
+	title.TextSize = 16
+	title.TextXAlignment = Enum.TextXAlignment.Left
+	title.ZIndex = 12
+
+	local subtitle = Instance.new("TextLabel", header)
+	subtitle.Size = UDim2.new(1, -70, 0, 14)
+	subtitle.Position = UDim2.new(0, 16, 0, 27)
+	subtitle.BackgroundTransparency = 1
+	subtitle.Text = "Aimbot Nearest + Animasi + Music Full  |  v8.2.0"
+	subtitle.TextColor3 = COLOR_TEXT_DIM
+	subtitle.Font = Enum.Font.Gotham
+	subtitle.TextSize = 10
+	subtitle.TextXAlignment = Enum.TextXAlignment.Left
+	subtitle.ZIndex = 12
+
+	if LOGO_ID ~= "" then
+		local hlogo = Instance.new("ImageLabel", header)
+		hlogo.Size = UDim2.new(0, 30, 0, 30)
+		hlogo.Position = UDim2.new(0, 12, 0, 8)
+		hlogo.BackgroundTransparency = 1
+		hlogo.Image = "rbxassetid://" .. LOGO_ID
+		hlogo.ZIndex = 12
+		Instance.new("UICorner", hlogo).CornerRadius = UDim.new(0, 6)
+		title.Position = UDim2.new(0, 50, 0, 6)
+		subtitle.Position = UDim2.new(0, 50, 0, 27)
+	end
+
+	local headerLine = Instance.new("Frame", header)
+	headerLine.Size = UDim2.new(1, 0, 0, 1)
+	headerLine.Position = UDim2.new(0, 0, 1, -1)
+	headerLine.BackgroundColor3 = COLOR_LINE
+	headerLine.BackgroundTransparency = 0.5
+	headerLine.BorderSizePixel = 0
+	headerLine.ZIndex = 12
+
+	local closeBtn = Instance.new("TextButton", header)
+	closeBtn.Size = UDim2.new(0, 30, 0, 30)
+	closeBtn.Position = UDim2.new(1, -40, 0, 8)
+	closeBtn.BackgroundTransparency = 1
+	closeBtn.Text = "✕"
+	closeBtn.TextColor3 = COLOR_TEXT
+	closeBtn.Font = Enum.Font.GothamBold
+	closeBtn.TextSize = 16
+	closeBtn.AutoButtonColor = false
+	closeBtn.ZIndex = 13
+	closeBtn.MouseButton1Click:Connect(function()
+		mainFrame.Visible = false
+		floatBtn.BackgroundTransparency = 0.3
+		floatBtn.TextColor3 = COLOR_ACCENT
+	end)
+
+	makeDraggable(mainFrame, header)
+
+	-- SIDEBAR
+	local sidebar = Instance.new("Frame", mainFrame)
+	sidebar.Name = "Sidebar"
+	sidebar.Size = UDim2.new(0, SIDE_W, 1, -46)
+	sidebar.Position = UDim2.new(0, 0, 0, 46)
+	sidebar.BackgroundColor3 = COLOR_SIDE
+	sidebar.BackgroundTransparency = 0.5
+	sidebar.BorderSizePixel = 0
+	sidebar.ZIndex = 11
+
+	local sideLine = Instance.new("Frame", mainFrame)
+	sideLine.Size = UDim2.new(0, 1, 1, -46)
+	sideLine.Position = UDim2.new(0, SIDE_W, 0, 46)
+	sideLine.BackgroundColor3 = COLOR_LINE
+	sideLine.BackgroundTransparency = 0.5
+	sideLine.BorderSizePixel = 0
+	sideLine.ZIndex = 12
+
+	local searchBarBg = Instance.new("Frame", sidebar)
+	searchBarBg.Name = "SearchBarBg"
+	searchBarBg.Size = UDim2.new(1, -16, 0, 32)
+	searchBarBg.Position = UDim2.new(0, 8, 0, 8)
+	searchBarBg.BackgroundColor3 = Color3.fromRGB(36, 36, 44)
+	searchBarBg.BackgroundTransparency = 0.5
+	searchBarBg.BorderSizePixel = 0
+	searchBarBg.ZIndex = 12
+	Instance.new("UICorner", searchBarBg).CornerRadius = UDim.new(0, 8)
+
+	local searchIcon = Instance.new("TextLabel", searchBarBg)
+	searchIcon.Size = UDim2.new(0, 26, 1, 0)
+	searchIcon.Position = UDim2.new(0, 4, 0, 0)
+	searchIcon.BackgroundTransparency = 1
+	searchIcon.Text = "🔍"
+	searchIcon.TextColor3 = COLOR_TEXT_DIM
+	searchIcon.Font = Enum.Font.GothamBold
+	searchIcon.TextSize = 13
+	searchIcon.ZIndex = 13
+
+	searchBox = Instance.new("TextBox", searchBarBg)
+	searchBox.Name = "SearchBox"
+	searchBox.Size = UDim2.new(1, -54, 1, 0)
+	searchBox.Position = UDim2.new(0, 30, 0, 0)
+	searchBox.BackgroundTransparency = 1
+	searchBox.Text = ""
+	searchBox.PlaceholderText = "Cari fitur..."
+	searchBox.PlaceholderColor3 = COLOR_TEXT_DIM
+	searchBox.TextColor3 = COLOR_TEXT
+	searchBox.Font = Enum.Font.Gotham
+	searchBox.TextSize = 12
+	searchBox.TextXAlignment = Enum.TextXAlignment.Left
+	searchBox.ClearTextOnFocus = false
+	searchBox.ZIndex = 13
+
+	clearBtn = Instance.new("TextButton", searchBarBg)
+	clearBtn.Size = UDim2.new(0, 22, 1, 0)
+	clearBtn.Position = UDim2.new(1, -24, 0, 0)
+	clearBtn.BackgroundTransparency = 1
+	clearBtn.Text = "✕"
+	clearBtn.TextColor3 = COLOR_TEXT_DIM
+	clearBtn.Font = Enum.Font.GothamBold
+	clearBtn.TextSize = 12
+	clearBtn.Visible = false
+	clearBtn.ZIndex = 13
+
+	local sideList = Instance.new("ScrollingFrame", sidebar)
+	sideList.Size = UDim2.new(1, 0, 1, -52)
+	sideList.Position = UDim2.new(0, 0, 0, 48)
+	sideList.BackgroundTransparency = 1
+	sideList.BorderSizePixel = 0
+	sideList.ScrollBarThickness = 0
+	sideList.CanvasSize = UDim2.new(0, 0, 0, 0)
+	sideList.AutomaticCanvasSize = Enum.AutomaticSize.Y
+	sideList.ZIndex = 12
+	local sideLayout = Instance.new("UIListLayout", sideList)
+	sideLayout.Padding = UDim.new(0, 4)
+	sideLayout.SortOrder = Enum.SortOrder.LayoutOrder
+	local sidePad = Instance.new("UIPadding", sideList)
+	sidePad.PaddingLeft = UDim.new(0, 8)
+	sidePad.PaddingRight = UDim.new(0, 8)
+	sidePad.PaddingTop = UDim.new(0, 2)
+
+	-- KONTEN
+	local content = Instance.new("Frame", mainFrame)
+	content.Name = "Content"
+	content.Size = UDim2.new(1, -(SIDE_W + 1), 1, -46)
+	content.Position = UDim2.new(0, SIDE_W + 1, 0, 46)
+	content.BackgroundTransparency = 1
+	content.ZIndex = 11
+
+	for i, c in ipairs(UI.cats) do
+		local name, icon = c[1], c[2]
+
+		local btn = Instance.new("TextButton", sideList)
+		btn.Name = "Side_" .. name
+		btn.Size = UDim2.new(1, 0, 0, 36)
+		btn.BackgroundColor3 = COLOR_SEL
+		btn.BackgroundTransparency = 1
+		btn.BorderSizePixel = 0
+		btn.AutoButtonColor = false
+		btn.Text = "   " .. icon .. "  " .. name
+		btn.TextColor3 = COLOR_TEXT_DIM
+		btn.Font = Enum.Font.GothamMedium
+		btn.TextSize = 13
+		btn.TextXAlignment = Enum.TextXAlignment.Left
+		btn.LayoutOrder = i
+		btn.ZIndex = 13
+		Instance.new("UICorner", btn).CornerRadius = UDim.new(0, 8)
+		local bar = Instance.new("Frame", btn)
+		bar.Size = UDim2.new(0, 3, 0, 18)
+		bar.Position = UDim2.new(0, 2, 0.5, -9)
+		bar.BackgroundColor3 = Color3.new(1, 1, 1)
+		bar.BorderSizePixel = 0
+		bar.Visible = false
+		bar.ZIndex = 14
+		Instance.new("UICorner", bar).CornerRadius = UDim.new(1, 0)
+		btn.MouseButton1Click:Connect(function() UI.select(name) end)
+		UI.side[name] = { btn = btn, bar = bar }
+
+		local page = Instance.new("ScrollingFrame", content)
+		page.Name = "Page_" .. name
+		page.Size = UDim2.new(1, -8, 1, -8)
+		page.Position = UDim2.new(0, 4, 0, 4)
+		page.BackgroundTransparency = 1
+		page.BorderSizePixel = 0
+		page.ScrollBarThickness = 3
+		page.ScrollBarImageColor3 = COLOR_ACCENT
+		page.CanvasSize = UDim2.new(0, 0, 0, 0)
+		page.AutomaticCanvasSize = Enum.AutomaticSize.Y
+		page.ScrollingDirection = Enum.ScrollingDirection.Y
+		page.Visible = false
+		page.ZIndex = 11
+		local pl = Instance.new("UIListLayout", page)
+		pl.Padding = UDim.new(0, 8)
+		pl.SortOrder = Enum.SortOrder.LayoutOrder
+		pl.HorizontalAlignment = Enum.HorizontalAlignment.Center
+		local pp = Instance.new("UIPadding", page)
+		pp.PaddingTop = UDim.new(0, 6)
+		pp.PaddingBottom = UDim.new(0, 16)
+
+		local pageTitle = Instance.new("TextLabel", page)
+		pageTitle.Size = UDim2.new(0.95, 0, 0, 32)
+		pageTitle.BackgroundTransparency = 1
+		pageTitle.Text = name
+		pageTitle.TextColor3 = Color3.new(1, 1, 1)
+		pageTitle.Font = Enum.Font.GothamBold
+		pageTitle.TextSize = 22
+		pageTitle.TextXAlignment = Enum.TextXAlignment.Left
+		pageTitle.ZIndex = 12
+
+		UI.pages[name] = page
+	end
+	scrollFrame = UI.pages.Info
+end
+
+local function makeSection(text, icon)
+	local cat = UI.sectionCat[text] or "Info"
+	scrollFrame = UI.pages[cat]
+	local container = Instance.new("Frame", scrollFrame)
+	container.Size = UDim2.new(0.95, 0, 0, 24)
+	container.BackgroundTransparency = 1
+	container.ZIndex = 12
+	container.Visible = true
+	local accentBar = Instance.new("Frame", container)
+	accentBar.Size = UDim2.new(0, 3, 0, 14)
+	accentBar.Position = UDim2.new(0, 2, 0.5, -7)
+	accentBar.BackgroundColor3 = COLOR_ACCENT
+	accentBar.BorderSizePixel = 0
+	accentBar.ZIndex = 13
+	Instance.new("UICorner", accentBar).CornerRadius = UDim.new(1, 0)
+	local lbl = Instance.new("TextLabel", container)
+	lbl.Size = UDim2.new(1, -12, 1, 0)
+	lbl.Position = UDim2.new(0, 12, 0, 0)
+	lbl.BackgroundTransparency = 1
+	lbl.Text = (icon or "◆") .. "  " .. text
+	lbl.TextColor3 = COLOR_TEXT
+	lbl.Font = Enum.Font.GothamBold
+	lbl.TextSize = 12
+	lbl.TextXAlignment = Enum.TextXAlignment.Left
+	lbl.ZIndex = 13
+
+	table.insert(allSections, {container = container, name = text:lower(), features = {}, cat = cat})
+	return container
+end
+
+local function makeButtonRow()
+	local row = Instance.new("Frame", scrollFrame)
+	row.Size = UDim2.new(0.95, 0, 0, 36)
+	row.BackgroundTransparency = 1
+	row.ZIndex = 12
+	row.Visible = true
+	local layout = Instance.new("UIListLayout", row)
+	layout.FillDirection = Enum.FillDirection.Horizontal
+	layout.Padding = UDim.new(0, 6)
+	layout.HorizontalAlignment = Enum.HorizontalAlignment.Left
+	layout.VerticalAlignment = Enum.VerticalAlignment.Center
+	return row
+end
+
+local function makeBtn(parent, text, widthScale)
+	local btn = Instance.new("TextButton", parent)
+	btn.Size = widthScale >= 1 and UDim2.new(1, 0, 1, 0) or UDim2.new(widthScale, -3, 1, 0)
+	btn.BackgroundColor3 = COLOR_BTN_OFF
+	btn.BackgroundTransparency = 0.5
+	btn.BorderSizePixel = 0
+	btn.Text = text
+	btn.TextColor3 = COLOR_TEXT
+	btn.Font = Enum.Font.GothamSemibold
+	btn.TextSize = 12
+	btn.TextWrapped = true
+	btn.AutoButtonColor = false
+	btn.ZIndex = 12
+	Instance.new("UICorner", btn).CornerRadius = UDim.new(0, 8)
+	local st = Instance.new("UIStroke", btn)
+	st.Color = COLOR_LINE
+	st.Thickness = 1
+	st.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	if #allSections > 0 then
+		table.insert(allSections[#allSections].features, text:lower())
+	end
+	return btn
+end
+
+-- dropdown (gaya W424_UI): kotak pilihan + pencarian, mengembang di tempat
+function EX.makeDropdown(title, keywords)
+	local H_CLOSED, H_OPEN = 40, 184
+	local dd = { options = {}, selected = nil, open = false, OnSelect = nil }
+
+	local box = Instance.new("Frame", scrollFrame)
+	box.Size = UDim2.new(0.95, 0, 0, H_CLOSED)
+	box.BackgroundColor3 = Color3.fromRGB(34, 34, 42)
+	box.BackgroundTransparency = 0.5
+	box.BorderSizePixel = 0
+	box.ClipsDescendants = true
+	box.ZIndex = 12
+	Instance.new("UICorner", box).CornerRadius = UDim.new(0, 8)
+	local bst = Instance.new("UIStroke", box)
+	bst.Color = COLOR_LINE
+	bst.Thickness = 1
+	if #allSections > 0 then
+		table.insert(allSections[#allSections].features, (title .. " " .. (keywords or "")):lower())
+	end
+
+	local head = Instance.new("TextButton", box)
+	head.Size = UDim2.new(1, 0, 0, H_CLOSED)
+	head.BackgroundTransparency = 1
+	head.AutoButtonColor = false
+	head.Font = Enum.Font.GothamSemibold
+	head.TextSize = 12
+	head.TextColor3 = COLOR_TEXT
+	head.TextXAlignment = Enum.TextXAlignment.Left
+	head.TextTruncate = Enum.TextTruncate.AtEnd
+	head.ZIndex = 13
+	local hp = Instance.new("UIPadding", head)
+	hp.PaddingLeft = UDim.new(0, 12)
+	hp.PaddingRight = UDim.new(0, 12)
+
+	local search = Instance.new("TextBox", box)
+	search.Size = UDim2.new(1, -16, 0, 28)
+	search.Position = UDim2.new(0, 8, 0, 44)
+	search.BackgroundColor3 = Color3.fromRGB(18, 18, 24)
+	search.BackgroundTransparency = 0.5
+	search.BorderSizePixel = 0
+	search.Text = ""
+	search.PlaceholderText = "Cari..."
+	search.PlaceholderColor3 = COLOR_TEXT_DIM
+	search.TextColor3 = COLOR_TEXT
+	search.Font = Enum.Font.Gotham
+	search.TextSize = 12
+	search.ClearTextOnFocus = false
+	search.TextXAlignment = Enum.TextXAlignment.Left
+	search.ZIndex = 13
+	Instance.new("UICorner", search).CornerRadius = UDim.new(0, 8)
+	Instance.new("UIPadding", search).PaddingLeft = UDim.new(0, 10)
+
+	local list = Instance.new("ScrollingFrame", box)
+	list.Size = UDim2.new(1, -16, 0, 98)
+	list.Position = UDim2.new(0, 8, 0, 78)
+	list.BackgroundTransparency = 1
+	list.BorderSizePixel = 0
+	list.ScrollBarThickness = 3
+	list.ScrollBarImageColor3 = COLOR_ACCENT
+	list.CanvasSize = UDim2.new()
+	list.AutomaticCanvasSize = Enum.AutomaticSize.Y
+	list.ZIndex = 13
+	local ll = Instance.new("UIListLayout", list)
+	ll.Padding = UDim.new(0, 3)
+	ll.SortOrder = Enum.SortOrder.LayoutOrder
+
+	local function updateHead()
+		head.Text = title .. ": " .. (dd.selected or "belum dipilih") .. (dd.open and "   ▲" or "   ▼")
+		head.TextColor3 = dd.selected and COLOR_ACCENT or COLOR_TEXT
+	end
+
+	local function rebuild()
+		for _, c in ipairs(list:GetChildren()) do
+			if c:IsA("TextButton") then c:Destroy() end
+		end
+		local f = string.lower(search.Text)
+		for i, opt in ipairs(dd.options) do
+			if f == "" or string.find(string.lower(opt), f, 1, true) then
+				local b = Instance.new("TextButton", list)
+				b.Size = UDim2.new(1, -4, 0, 30)
+				b.BackgroundColor3 = (opt == dd.selected) and Color3.fromRGB(70, 40, 100) or Color3.fromRGB(46, 46, 56)
+				b.BackgroundTransparency = 0.5
+				b.BorderSizePixel = 0
+				b.AutoButtonColor = false
+				b.Text = opt
+				b.TextColor3 = COLOR_TEXT
+				b.Font = Enum.Font.Gotham
+				b.TextSize = 12
+				b.TextXAlignment = Enum.TextXAlignment.Left
+				b.TextTruncate = Enum.TextTruncate.AtEnd
+				b.LayoutOrder = i
+				b.ZIndex = 14
+				Instance.new("UICorner", b).CornerRadius = UDim.new(0, 6)
+				Instance.new("UIPadding", b).PaddingLeft = UDim.new(0, 10)
+				b.MouseButton1Click:Connect(function()
+					dd.Select(opt)
+					dd.SetOpen(false)
+				end)
+			end
+		end
+	end
+
+	function dd.SetOpen(on)
+		dd.open = on
+		box.Size = UDim2.new(0.95, 0, 0, on and H_OPEN or H_CLOSED)
+		if on then rebuild() end
+		updateHead()
+	end
+	function dd.Select(opt)
+		dd.selected = opt
+		updateHead()
+		if dd.OnSelect then dd.OnSelect(opt) end
+	end
+	function dd.SetOptions(opts)
+		dd.options = opts
+		if dd.open then rebuild() end
+	end
+
+	head.MouseButton1Click:Connect(function() dd.SetOpen(not dd.open) end)
+	search:GetPropertyChangedSignal("Text"):Connect(rebuild)
+	updateHead()
+	return dd
+end
+
+-- pemilih pemain: kotak cari + daftar beravatar + label target (sama seperti RouF Fling)
+local function makePlayerPicker(onPick, keywords)
+	local picker = {}
+	local selected = nil
+	local PCARD = Color3.fromRGB(34, 34, 42)
+	local PROW = Color3.fromRGB(46, 46, 56)
+
+	local card = Instance.new("Frame", scrollFrame)
+	card.Size = UDim2.new(0.95, 0, 0, 212)
+	card.BackgroundColor3 = PCARD
+	card.BackgroundTransparency = 0.5
+	card.BorderSizePixel = 0
+	card.ZIndex = 12
+	Instance.new("UICorner", card).CornerRadius = UDim.new(0, 8)
+	local cst = Instance.new("UIStroke", card)
+	cst.Color = COLOR_LINE
+	cst.Thickness = 1
+	if #allSections > 0 and keywords then
+		table.insert(allSections[#allSections].features, keywords)
+	end
+
+	local searchInput = Instance.new("TextBox", card)
+	searchInput.Size = UDim2.new(1, -16, 0, 28)
+	searchInput.Position = UDim2.new(0, 8, 0, 8)
+	searchInput.BackgroundColor3 = Color3.fromRGB(18, 18, 24)
+	searchInput.BackgroundTransparency = 0.5
+	searchInput.BorderSizePixel = 0
+	searchInput.Text = ""
+	searchInput.PlaceholderText = "Cari pemain..."
+	searchInput.PlaceholderColor3 = COLOR_TEXT_DIM
+	searchInput.TextColor3 = COLOR_TEXT
+	searchInput.Font = Enum.Font.Gotham
+	searchInput.TextSize = 12
+	searchInput.ClearTextOnFocus = false
+	searchInput.TextXAlignment = Enum.TextXAlignment.Left
+	searchInput.ZIndex = 13
+	Instance.new("UICorner", searchInput).CornerRadius = UDim.new(0, 8)
+	Instance.new("UIPadding", searchInput).PaddingLeft = UDim.new(0, 10)
+
+	local listScroll = Instance.new("ScrollingFrame", card)
+	listScroll.Size = UDim2.new(1, -16, 1, -84)
+	listScroll.Position = UDim2.new(0, 8, 0, 42)
+	listScroll.BackgroundTransparency = 1
+	listScroll.BorderSizePixel = 0
+	listScroll.ScrollBarThickness = 3
+	listScroll.ScrollBarImageColor3 = COLOR_ACCENT
+	listScroll.CanvasSize = UDim2.new()
+	listScroll.AutomaticCanvasSize = Enum.AutomaticSize.Y
+	listScroll.ZIndex = 13
+	local ll = Instance.new("UIListLayout", listScroll)
+	ll.Padding = UDim.new(0, 4)
+	ll.SortOrder = Enum.SortOrder.LayoutOrder
+
+	local selLabel = Instance.new("TextLabel", card)
+	selLabel.Size = UDim2.new(1, -24, 0, 18)
+	selLabel.Position = UDim2.new(0, 12, 0, 186)
+	selLabel.BackgroundTransparency = 1
+	selLabel.Text = "Target: belum dipilih"
+	selLabel.TextColor3 = COLOR_TEXT_DIM
+	selLabel.Font = Enum.Font.GothamMedium
+	selLabel.TextSize = 11
+	selLabel.TextXAlignment = Enum.TextXAlignment.Left
+	selLabel.ZIndex = 13
+
+	local rows = {}
+	local function updateSelection()
+		for plr, r in pairs(rows) do
+			local on = (selected == plr)
+			r.stroke.Transparency = on and 0 or 1
+			r.frame.BackgroundColor3 = on and Color3.fromRGB(70, 40, 100) or PROW
+		end
+		if selected and selected.Parent == Players then
+			selLabel.Text = "Target: " .. selected.DisplayName
+			selLabel.TextColor3 = COLOR_ACCENT
+		else
+			selected = nil
+			selLabel.Text = "Target: belum dipilih"
+			selLabel.TextColor3 = COLOR_TEXT_DIM
+		end
+	end
+
+	local function refreshList()
+		for _, r in pairs(rows) do r.frame:Destroy() end
+		rows = {}
+		local filter = string.lower(searchInput.Text)
+		local plist = Players:GetPlayers()
+		table.sort(plist, function(a, b) return string.lower(a.DisplayName) < string.lower(b.DisplayName) end)
+		for i, plr in ipairs(plist) do
+			if plr ~= LocalPlayer then
+				local hay = string.lower(plr.Name .. " " .. plr.DisplayName)
+				if filter == "" or string.find(hay, filter, 1, true) then
+					local row = Instance.new("TextButton", listScroll)
+					row.Size = UDim2.new(1, -4, 0, 40)
+					row.BackgroundColor3 = PROW
+					row.BackgroundTransparency = 0.5
+					row.BorderSizePixel = 0
+					row.Text = ""
+					row.AutoButtonColor = false
+					row.LayoutOrder = i
+					row.ZIndex = 14
+					Instance.new("UICorner", row).CornerRadius = UDim.new(0, 9)
+					local st = Instance.new("UIStroke", row)
+					st.Color = COLOR_ACCENT
+					st.Thickness = 1.5
+					st.Transparency = 1
+					local av = Instance.new("ImageLabel", row)
+					av.Size = UDim2.new(0, 30, 0, 30)
+					av.Position = UDim2.new(0, 6, 0, 5)
+					av.BackgroundColor3 = Color3.fromRGB(20, 20, 30)
+					av.BackgroundTransparency = 0.5
+					av.BorderSizePixel = 0
+					av.Image = "rbxthumb://type=AvatarHeadShot&id=" .. plr.UserId .. "&w=48&h=48"
+					av.ZIndex = 15
+					Instance.new("UICorner", av).CornerRadius = UDim.new(0, 15)
+					local n1 = Instance.new("TextLabel", row)
+					n1.Size = UDim2.new(1, -54, 0, 16)
+					n1.Position = UDim2.new(0, 44, 0, 4)
+					n1.BackgroundTransparency = 1
+					n1.Text = plr.DisplayName
+					n1.TextColor3 = COLOR_TEXT
+					n1.Font = Enum.Font.GothamSemibold
+					n1.TextSize = 12
+					n1.TextXAlignment = Enum.TextXAlignment.Left
+					n1.TextTruncate = Enum.TextTruncate.AtEnd
+					n1.ZIndex = 15
+					local n2 = Instance.new("TextLabel", row)
+					n2.Size = UDim2.new(1, -54, 0, 14)
+					n2.Position = UDim2.new(0, 44, 0, 21)
+					n2.BackgroundTransparency = 1
+					n2.Text = "@" .. plr.Name
+					n2.TextColor3 = COLOR_TEXT_DIM
+					n2.Font = Enum.Font.Gotham
+					n2.TextSize = 10
+					n2.TextXAlignment = Enum.TextXAlignment.Left
+					n2.TextTruncate = Enum.TextTruncate.AtEnd
+					n2.ZIndex = 15
+					row.MouseButton1Click:Connect(function()
+						selected = (selected == plr) and nil or plr
+						updateSelection()
+						if onPick then onPick(selected) end
+					end)
+					rows[plr] = { frame = row, stroke = st }
+				end
+			end
+		end
+		updateSelection()
+	end
+
+	searchInput:GetPropertyChangedSignal("Text"):Connect(refreshList)
+	local addConn = Players.PlayerAdded:Connect(function()
+		task.wait(0.5)
+		if card.Parent then refreshList() end
+	end)
+	local remConn = Players.PlayerRemoving:Connect(function(p)
+		if selected == p then selected = nil end
+		task.defer(function() if card.Parent then refreshList() end end)
+	end)
+	card.Destroying:Connect(function()
+		addConn:Disconnect()
+		remConn:Disconnect()
+	end)
+
+	picker.Card = card
+	picker.Refresh = refreshList
+	picker.GetSelected = function()
+		if selected and selected.Parent == Players then return selected end
+		return nil
+	end
+	picker.SetSelected = function(plr)
+		selected = plr
+		updateSelection()
+	end
+	refreshList()
+	return picker
+end
+
+-- halaman Info
+makeSection("TENTANG", "💡")
+do
+	local card = Instance.new("Frame", scrollFrame)
+	card.Size = UDim2.new(0.95, 0, 0, 110)
+	card.BackgroundColor3 = Color3.fromRGB(34, 34, 42)
+	card.BackgroundTransparency = 0.5
+	card.BorderSizePixel = 0
+	card.ZIndex = 12
+	Instance.new("UICorner", card).CornerRadius = UDim.new(0, 8)
+	local info = Instance.new("TextLabel", card)
+	info.Size = UDim2.new(1, -20, 1, -16)
+	info.Position = UDim2.new(0, 10, 0, 8)
+	info.BackgroundTransparency = 1
+	info.TextWrapped = true
+	info.TextXAlignment = Enum.TextXAlignment.Left
+	info.TextYAlignment = Enum.TextYAlignment.Top
+	info.Font = Enum.Font.Gotham
+	info.TextSize = 12
+	info.TextColor3 = COLOR_TEXT
+	info.ZIndex = 13
+	info.Text = "ROUF - HUB  v8.2.0\n• Mazz Edition. Pilih tab di sebelah kiri, fiturnya tampil di sebelah kanan.\n• Ketuk logo untuk membuka / menutup menu.\n• Gunakan kotak pencarian untuk mencari fitur."
+end
+
+makeSection("SYSTEM BOOSTS", "🚀")
+local rowBoost1 = makeButtonRow()
+local antiLagBtn = makeBtn(rowBoost1, "ANTI LAG: OFF", 0.5)
+local fpsLabel = Instance.new("TextLabel", rowBoost1)
+fpsLabel.Size = UDim2.new(0.5, 0, 1, 0)
+fpsLabel.BackgroundTransparency = 1
+fpsLabel.Text = "FPS: 60"
+fpsLabel.TextColor3 = COLOR_TEXT_DIM
+fpsLabel.Font = Enum.Font.GothamBold
+fpsLabel.TextSize = 12
+fpsLabel.TextXAlignment = Enum.TextXAlignment.Left
+fpsLabel.ZIndex = 12
+
+local rowBoost2 = makeButtonRow()
+local boostFPSBtn = makeBtn(rowBoost2, "BOOST FPS: OFF", 0.5)
+local fullbrightBtn = makeBtn(rowBoost2, "FULLBRIGHT: OFF", 0.5)
+
+makeSection("AIMBOT SYSTEM", "🎯")
+local rowAim = makeButtonRow()
+local aimbotBtn = makeBtn(rowAim, "AIMBOT: OFF", 1)
+local rowAimInfo = makeButtonRow()
+local aimbotInfoLabel = Instance.new("TextLabel", rowAimInfo)
+aimbotInfoLabel.Size = UDim2.new(1, 0, 1, 0)
+aimbotInfoLabel.BackgroundTransparency = 1
+aimbotInfoLabel.Text = "🎯 Locked Target: None"
+aimbotInfoLabel.TextColor3 = COLOR_TEXT_DIM
+aimbotInfoLabel.Font = Enum.Font.Gotham
+aimbotInfoLabel.TextSize = 12
+aimbotInfoLabel.TextXAlignment = Enum.TextXAlignment.Left
+aimbotInfoLabel.ZIndex = 12
+
+makeSection("VISUAL ESP", "👁")
+local rowESP = makeButtonRow()
+local espBtn = makeBtn(rowESP, "ESP: OFF", 0.33)
+local nameBtn = makeBtn(rowESP, "NAMETAG: OFF", 0.33)
+local colorBtn = makeBtn(rowESP, "Warna: 🔵", 0.33)
+
+makeSection("SPEED BYPASS", "⚡")
+local rowSpeedMode = makeButtonRow()
+local sModeBtn = makeBtn(rowSpeedMode, "Metode: WalkSpeed", 0.5)
+local sToggleBtn = makeBtn(rowSpeedMode, "BYPASS: OFF", 0.47)
+
+local speedSliderBg = Instance.new("Frame", scrollFrame)
+speedSliderBg.Size = UDim2.new(0.95, 0, 0, 28)
+speedSliderBg.BackgroundTransparency = 1
+speedSliderBg.ZIndex = 12
+speedSliderBg.Visible = true
+
+local sLabelHub = Instance.new("TextLabel", speedSliderBg)
+sLabelHub.Size = UDim2.new(0.3, 0, 1, 0)
+sLabelHub.BackgroundTransparency = 1
+sLabelHub.Text = "Speed: 100"
+sLabelHub.TextColor3 = COLOR_TEXT_DIM
+sLabelHub.Font = Enum.Font.GothamBold
+sLabelHub.TextSize = 11
+sLabelHub.TextXAlignment = Enum.TextXAlignment.Left
+sLabelHub.ZIndex = 12
+
+local sBarHub = Instance.new("Frame", speedSliderBg)
+sBarHub.Size = UDim2.new(0.7, -10, 0, 6)
+sBarHub.Position = UDim2.new(0.3, 10, 0.5, -3)
+sBarHub.BackgroundColor3 = Color3.fromRGB(35, 35, 50)
+sBarHub.BackgroundTransparency = 0.5
+sBarHub.ZIndex = 12
+Instance.new("UICorner", sBarHub).CornerRadius = UDim.new(0, 3)
+
+local sFillHub = Instance.new("Frame", sBarHub)
+sFillHub.Size = UDim2.new(0.2, 0, 1, 0)
+sFillHub.BackgroundColor3 = COLOR_ACCENT
+sFillHub.ZIndex = 13
+Instance.new("UICorner", sFillHub).CornerRadius = UDim.new(0, 3)
+
+local sKnobHub = Instance.new("Frame", sBarHub)
+sKnobHub.Size = UDim2.new(0, 14, 0, 14)
+sKnobHub.Position = UDim2.new(0.2, -7, 0.5, -7)
+sKnobHub.BackgroundColor3 = Color3.new(1, 1, 1)
+sKnobHub.ZIndex = 14
+Instance.new("UICorner", sKnobHub).CornerRadius = UDim.new(1, 0)
+
+makeSection("MOVEMENT", "✈")
+local rowMove = makeButtonRow()
+local flyBtn = makeBtn(rowMove, "FLY: OFF", 0.5)
+local noclipBtn = makeBtn(rowMove, "NOCLIP: OFF", 0.5)
+
+local flySliderBg = Instance.new("Frame", scrollFrame)
+flySliderBg.Size = UDim2.new(0.95, 0, 0, 28)
+flySliderBg.BackgroundTransparency = 1
+flySliderBg.ZIndex = 12
+flySliderBg.Visible = true
+
+local fLabel = Instance.new("TextLabel", flySliderBg)
+fLabel.Size = UDim2.new(0.3, 0, 1, 0)
+fLabel.BackgroundTransparency = 1
+fLabel.Text = "Fly Speed: 50"
+fLabel.TextColor3 = COLOR_TEXT_DIM
+fLabel.Font = Enum.Font.GothamBold
+fLabel.TextSize = 11
+fLabel.TextXAlignment = Enum.TextXAlignment.Left
+fLabel.ZIndex = 12
+
+local fBar = Instance.new("Frame", flySliderBg)
+fBar.Size = UDim2.new(0.7, -10, 0, 6)
+fBar.Position = UDim2.new(0.3, 10, 0.5, -3)
+fBar.BackgroundColor3 = Color3.fromRGB(35, 35, 50)
+fBar.BackgroundTransparency = 0.5
+fBar.ZIndex = 12
+Instance.new("UICorner", fBar).CornerRadius = UDim.new(0, 3)
+
+local fFill = Instance.new("Frame", fBar)
+fFill.Size = UDim2.new(0.15, 0, 1, 0)
+fFill.BackgroundColor3 = COLOR_ACCENT
+fFill.ZIndex = 13
+Instance.new("UICorner", fFill).CornerRadius = UDim.new(0, 3)
+
+local fKnob = Instance.new("Frame", fBar)
+fKnob.Size = UDim2.new(0, 14, 0, 14)
+fKnob.Position = UDim2.new(0.15, -7, 0.5, -7)
+fKnob.BackgroundColor3 = Color3.new(1, 1, 1)
+fKnob.ZIndex = 14
+Instance.new("UICorner", fKnob).CornerRadius = UDim.new(1, 0)
+
+makeSection("SHIFTLOCK", "🔒")
+local rowShift = makeButtonRow()
+local shiftlockBtn = makeBtn(rowShift, "🔓 SHIFTLOCK: OFF", 1)
+
+local isShiftlock = false
+local shiftlockConn = nil
+
+local function updateShiftlock()
+	local char = LocalPlayer.Character
+	if not char then return end
+	local humanoid = char:FindFirstChildOfClass("Humanoid")
+	if not humanoid then return end
+
+	if isShiftlock then
+		shiftlockIcon.Visible = true
+		shiftlockBtn.Text = "🔒 SHIFTLOCK: ON"
+		shiftlockBtn.BackgroundColor3 = Color3.fromRGB(0, 150, 100)
+		UserInputService.MouseIconEnabled = false
+
+		if shiftlockConn then shiftlockConn:Disconnect() end
+		shiftlockConn = RunService.RenderStepped:Connect(function()
+			local currentChar = LocalPlayer.Character
+			if not currentChar then return end
+			local root = currentChar:FindFirstChild("HumanoidRootPart")
+			local hum = currentChar:FindFirstChildOfClass("Humanoid")
+			if root and hum then
+				local camLook = Camera.CFrame.LookVector
+				local flatLook = Vector3.new(camLook.X, 0, camLook.Z).Unit
+				root.CFrame = CFrame.new(root.Position, root.Position + flatLook)
+				hum.AutoRotate = false
+			end
+		end)
+	else
+		shiftlockIcon.Visible = false
+		shiftlockBtn.Text = "🔓 SHIFTLOCK: OFF"
+		shiftlockBtn.BackgroundColor3 = COLOR_BTN_OFF
+		UserInputService.MouseIconEnabled = true
+
+		if shiftlockConn then
+			shiftlockConn:Disconnect()
+			shiftlockConn = nil
+		end
+		if humanoid then humanoid.AutoRotate = true end
+	end
+end
+
+shiftlockBtn.MouseButton1Click:Connect(function()
+	isShiftlock = not isShiftlock
+	updateShiftlock()
+end)
+
+LocalPlayer.CharacterAdded:Connect(function()
+	if isShiftlock then
+		isShiftlock = false
+		updateShiftlock()
+	end
+end)
+
+makeSection("TELEPORT GROOVE", "🌀")
+UI.groovePicker = makePlayerPicker(nil, "daftar player target cari groove tp")
+local rowTP1 = makeButtonRow()
+local grooveTPBtn = makeBtn(rowTP1, "GROOVE TP: OFF", 1)
+
+makeSection("VR SYSTEM", "🥽")
+do
+	local rVR = makeButtonRow()
+	EX.vrOpenBtn = makeBtn(rVR, "BUKA PANEL VR", 0.5)
+	EX.vrToggleBtn = makeBtn(rVR, "VR: OFF", 0.5)
+end
+
+makeSection("FREECAM & CAMERA", "🎥")
+local rowFC1 = makeButtonRow()
+local fcToggleBtn = makeBtn(rowFC1, "FREECAM: OFF", 0.5)
+local fcTPBtn = makeBtn(rowFC1, "TP KE KAMERA", 0.5)
+
+local rowFC2 = makeButtonRow()
+local fcSpeedLabel = Instance.new("TextLabel", rowFC2)
+fcSpeedLabel.Size = UDim2.new(0.3, 0, 1, 0)
+fcSpeedLabel.BackgroundTransparency = 1
+fcSpeedLabel.Text = "Cam Spd: 1x"
+fcSpeedLabel.TextColor3 = COLOR_TEXT_DIM
+fcSpeedLabel.Font = Enum.Font.GothamBold
+fcSpeedLabel.TextSize = 12
+fcSpeedLabel.TextXAlignment = Enum.TextXAlignment.Left
+fcSpeedLabel.ZIndex = 12
+local fcSpdDown = makeBtn(rowFC2, "−", 0.15)
+local fcSpdUp = makeBtn(rowFC2, "+", 0.15)
+
+makeSection("SPECTATOR SYSTEM", "👁‍🗨")
+local rowSpec1 = makeButtonRow()
+local specToggleBtn = makeBtn(rowSpec1, "SPECTATOR: OFF", 1)
+
+UI.specPicker = makePlayerPicker(function(plr)
+	if UI.onSpecPick then UI.onSpecPick(plr) end
+end, "daftar player spectate cari target")
+
+-- EMOTE & ANIMASI: pemilih bergaya dropdown (W424_UI). Logikanya dipasang di bawah.
+makeSection("EMOTE PLAYER", "💃")
+EX.ddEmote = EX.makeDropdown("Pilih Emote", "emote tarian pilih 31")
+do
+	local r = makeButtonRow()
+	EX.emotePlay = makeBtn(r, "Play / Stop", 0.5)
+	EX.emoteStop = makeBtn(r, "Stop Emote", 0.5)
+end
+
+makeSection("ANIMASI PLAYER", "🎭")
+EX.ddAnim = EX.makeDropdown("Paket Animasi", "paket animasi pack")
+do
+	local r1 = makeButtonRow()
+	EX.animAll = makeBtn(r1, "⚡ Pakai Semua", 0.5)
+	EX.animOff = makeBtn(r1, "❌ Lepas Semua", 0.5)
+	local r2 = makeButtonRow()
+	EX.animIdle = makeBtn(r2, "Diam (Idle)", 0.5)
+	EX.animWalk = makeBtn(r2, "Jalan (Walk)", 0.5)
+	local r3 = makeButtonRow()
+	EX.animRun = makeBtn(r3, "Lari (Run)", 0.5)
+	EX.animJump = makeBtn(r3, "Lompat (Jump)", 0.5)
+end
+
+makeSection("INVISIBLE", "👻")
+-- dibungkus do...end agar tidak menambah variabel local di level atas (batas Lua = 200)
+do
+	-- ============================================================
+	-- INVISIBLE (dari RouF Menu v2, versi noclip)
+	-- ============================================================
+	local invisibleBtn = makeBtn(makeButtonRow(), "INVISIBLE: OFF", 1)
+	local invisibleEnabled = false
+	local InvisibleRealCFrame = nil
+	local InvisibleAnimationTrack = nil
+	local InvisibleHeartbeat = nil
+	local InvisibleRenderKey = "MazzRouF_InvisibleRender"
+	local InvisibleOriginalTransparency = {}
+	local InvisibleOriginalCanCollide = {}
+
+	local function loadInvisibleAnimation(character)
+		local humanoid = character:FindFirstChildOfClass("Humanoid")
+		if not humanoid then return nil end
+		local animator = humanoid:FindFirstChildOfClass("Animator")
+		if not animator then return nil end
+		local isR15 = humanoid.RigType == Enum.HumanoidRigType.R15
+		local animation = Instance.new("Animation")
+		animation.AnimationId = isR15 and "rbxassetid://18665825805" or "rbxassetid://215384594"
+		local ok, track = pcall(function() return animator:LoadAnimation(animation) end)
+		animation:Destroy()
+		if not ok or not track then return nil end
+		track.Priority = Enum.AnimationPriority.Action4
+		track:Play(0, 0.001, 0)
+		task.delay(0, function()
+			pcall(function() track.TimePosition = isR15 and 1.95 or 0.4 end)
+		end)
+		return track
+	end
+
+	local function stopInvisible()
+		pcall(function() RunService:UnbindFromRenderStep(InvisibleRenderKey) end)
+		if InvisibleHeartbeat then InvisibleHeartbeat:Disconnect() InvisibleHeartbeat = nil end
+		if InvisibleAnimationTrack then
+			pcall(function() InvisibleAnimationTrack:Stop() InvisibleAnimationTrack:Destroy() end)
+			InvisibleAnimationTrack = nil
+		end
+		local character = LocalPlayer.Character
+		local rootPart = character and character:FindFirstChild("HumanoidRootPart")
+		if rootPart and InvisibleRealCFrame then
+			rootPart.CFrame = InvisibleRealCFrame
+			local v = rootPart.AssemblyLinearVelocity
+			rootPart.AssemblyLinearVelocity = Vector3.new(v.X, 0, v.Z)
+		end
+		InvisibleRealCFrame = nil
+		if character then
+			for _, part in ipairs(character:GetDescendants()) do
+				if part:IsA("BasePart") then
+					if InvisibleOriginalTransparency[part] ~= nil then part.Transparency = InvisibleOriginalTransparency[part] end
+					if InvisibleOriginalCanCollide[part] ~= nil then part.CanCollide = InvisibleOriginalCanCollide[part] end
+				end
+			end
+		end
+		table.clear(InvisibleOriginalTransparency)
+		table.clear(InvisibleOriginalCanCollide)
+	end
+
+	local function startInvisible()
+		local character = LocalPlayer.Character
+		if not character then return end
+		local humanoid = character:FindFirstChildOfClass("Humanoid")
+		local rootPart = character:FindFirstChild("HumanoidRootPart")
+		if not humanoid or not rootPart then return end
+
+		InvisibleAnimationTrack = loadInvisibleAnimation(character)
+		InvisibleRealCFrame = nil
+		table.clear(InvisibleOriginalTransparency)
+		table.clear(InvisibleOriginalCanCollide)
+
+		for _, part in ipairs(character:GetDescendants()) do
+			if part:IsA("BasePart") then
+				InvisibleOriginalTransparency[part] = part.Transparency
+				InvisibleOriginalCanCollide[part] = part.CanCollide
+				part.Transparency = (part == rootPart) and 1 or 0.5
+				part.CanCollide = false
+			end
+		end
+
+		pcall(function() RunService:UnbindFromRenderStep(InvisibleRenderKey) end)
+		RunService:BindToRenderStep(InvisibleRenderKey, Enum.RenderPriority.Camera.Value - 1, function()
+			if invisibleEnabled and InvisibleRealCFrame and rootPart.Parent then
+				rootPart.CFrame = InvisibleRealCFrame
+				if InvisibleAnimationTrack then InvisibleAnimationTrack:AdjustWeight(0.001) end
+			end
+		end)
+
+		if InvisibleHeartbeat then InvisibleHeartbeat:Disconnect() end
+		InvisibleHeartbeat = RunService.Heartbeat:Connect(function()
+			if not invisibleEnabled then return end
+			local char = LocalPlayer.Character
+			local hum = char and char:FindFirstChildOfClass("Humanoid")
+			local root = char and char:FindFirstChild("HumanoidRootPart")
+			if not hum or not root then return end
+			local isR15 = hum.RigType == Enum.HumanoidRigType.R15
+			local dropOffset = hum.HipHeight + (root.Size.Y / 2) - 1
+			InvisibleRealCFrame = root.CFrame
+			root.CFrame = (root.CFrame - Vector3.new(0, dropOffset, 0)) * CFrame.Angles(math.rad(isR15 and 180 or 90), 0, 0)
+			local v = root.AssemblyLinearVelocity
+			root.AssemblyLinearVelocity = Vector3.new(v.X, 0, v.Z)
+			if InvisibleAnimationTrack then InvisibleAnimationTrack:AdjustWeight(100) end
+		end)
+	end
+
+	invisibleBtn.MouseButton1Click:Connect(function()
+		invisibleEnabled = not invisibleEnabled
+		if invisibleEnabled then startInvisible() else stopInvisible() end
+		invisibleBtn.Text = invisibleEnabled and "INVISIBLE: ON" or "INVISIBLE: OFF"
+		invisibleBtn.BackgroundColor3 = invisibleEnabled and COLOR_ACCENT or COLOR_BTN_OFF
+	end)
+
+	LocalPlayer.CharacterAdded:Connect(function()
+		if not invisibleEnabled then return end
+		InvisibleRealCFrame = nil -- jangan teleport karakter baru ke posisi lama
+		task.wait(1)
+		if invisibleEnabled then
+			stopInvisible()
+			startInvisible()
+		end
+	end)
+end
+
+makeSection("MUSIC PLAYER", "🎵")
+EX.ddMusic = EX.makeDropdown("Pilih Lagu", "musik lagu lokal download playlist mp3")
+do
+	local rInfo = makeButtonRow()
+	rInfo.Size = UDim2.new(0.95, 0, 0, 34)
+	EX.musicInfo = Instance.new("TextLabel", rInfo)
+	EX.musicInfo.Size = UDim2.new(1, 0, 1, 0)
+	EX.musicInfo.BackgroundTransparency = 1
+	EX.musicInfo.Text = "Pilih lagu dari daftar di atas."
+	EX.musicInfo.TextColor3 = COLOR_TEXT_DIM
+	EX.musicInfo.Font = Enum.Font.GothamMedium
+	EX.musicInfo.TextSize = 11
+	EX.musicInfo.TextWrapped = true
+	EX.musicInfo.TextXAlignment = Enum.TextXAlignment.Left
+	EX.musicInfo.ZIndex = 12
+
+	-- bar progres (klik / geser untuk lompat ke posisi lagu)
+	EX.musicSeekBg = Instance.new("Frame", scrollFrame)
+	EX.musicSeekBg.Size = UDim2.new(0.95, 0, 0, 28)
+	EX.musicSeekBg.BackgroundTransparency = 1
+	EX.musicSeekBg.ZIndex = 12
+	EX.musicSeekBar = Instance.new("Frame", EX.musicSeekBg)
+	EX.musicSeekBar.Size = UDim2.new(1, -14, 0, 6)
+	EX.musicSeekBar.Position = UDim2.new(0, 7, 0.5, -3)
+	EX.musicSeekBar.BackgroundColor3 = Color3.fromRGB(35, 35, 50)
+	EX.musicSeekBar.BackgroundTransparency = 0.5
+	EX.musicSeekBar.ZIndex = 12
+	Instance.new("UICorner", EX.musicSeekBar).CornerRadius = UDim.new(0, 3)
+	EX.musicSeekFill = Instance.new("Frame", EX.musicSeekBar)
+	EX.musicSeekFill.Size = UDim2.new(0, 0, 1, 0)
+	EX.musicSeekFill.BackgroundColor3 = COLOR_ACCENT
+	EX.musicSeekFill.ZIndex = 13
+	Instance.new("UICorner", EX.musicSeekFill).CornerRadius = UDim.new(0, 3)
+	EX.musicSeekKnob = Instance.new("Frame", EX.musicSeekBar)
+	EX.musicSeekKnob.Size = UDim2.new(0, 14, 0, 14)
+	EX.musicSeekKnob.Position = UDim2.new(0, -7, 0.5, -7)
+	EX.musicSeekKnob.BackgroundColor3 = Color3.new(1, 1, 1)
+	EX.musicSeekKnob.ZIndex = 14
+	Instance.new("UICorner", EX.musicSeekKnob).CornerRadius = UDim.new(1, 0)
+
+	local r1 = makeButtonRow()
+	EX.musicPlay = makeBtn(r1, "▶ Play", 0.5)
+	EX.musicStop = makeBtn(r1, "⏹ Stop", 0.5)
+	local r2 = makeButtonRow()
+	EX.musicPrev = makeBtn(r2, "⏮ Sebelumnya", 0.5)
+	EX.musicNext = makeBtn(r2, "Berikutnya ⏭", 0.5)
+	local r3 = makeButtonRow()
+	EX.musicRepeat = makeBtn(r3, "🔁 Ulang: OFF", 0.5)
+	EX.musicVol = makeBtn(r3, "🔊 Volume: 50%", 0.5)
+	local r4 = makeButtonRow()
+	EX.musicDL = makeBtn(r4, "⬇ Download Lagu Ini", 0.5)
+	EX.musicDLAll = makeBtn(r4, "⬇ Download Semua", 0.5)
+	local r5 = makeButtonRow()
+	EX.musicRefresh = makeBtn(r5, "🔄 Refresh Daftar", 1)
+end
+
+-- ==========================================
+-- VR SYSTEM (Mobile Joy + Neck/Shoulder IK)
+-- ==========================================
+log("Build VR SYSTEM...")
+do
+	local ReplicatedStorage = game:GetService("ReplicatedStorage")
+	local vrRemote = nil
+	-- dicari di thread terpisah supaya hub tidak menunggu sampai 8 detik di game tanpa Nexus VR
+	task.spawn(function()
+		pcall(function()
+			local m = ReplicatedStorage:WaitForChild("NexusVRCharacterModel", 8)
+			vrRemote = m:WaitForChild("UpdateInputs", 8)
+			local ready = m:FindFirstChild("ReplicationReady")
+			if ready then
+				ready:FireServer()
+			end
+		end)
+	end)
+
+	local VR_CFG = {
+		sendRate = 1 / 30,
+		smooth = 22,
+		reach = 3.5,
+		fwd = 1.2,
+		inward = 0.2,
+		drop = 0.1,
+		span = 1.8,
+		snap = 0.18,
+		joyHit = 60,
+	}
+
+	local VR_S = {
+		enabled = false,
+		noclip = true,
+		hud = true,
+		headFollow = true,
+	}
+
+	local sin, cos, exp, clamp, abs = math.sin, math.cos, math.exp, math.clamp, math.abs
+	local V3 = Vector3.new
+	local DOWN = V3(0, -1, 0)
+
+	local vrConns = {}
+	local function vrBind(signal, fn)
+		vrConns[#vrConns + 1] = signal:Connect(fn)
+	end
+
+	local function newHand(sign)
+		local rest = V3(sign * 1.0, -0.7, -0.6)
+		return {
+			sign = sign,
+			shoulder = V3(sign * 1.0, 0.6, 0),
+			rest = rest,
+			pos = rest,
+			vel = V3(0, 0, 0),
+			target = rest,
+			roll = 0,
+			rollTarget = 0,
+			cf = CFrame.new(rest),
+			dir = DOWN,
+			locked = false,
+			lockT = nil,
+		}
+	end
+
+	local hands = {L = newHand(-1), R = newHand(1)}
+	local headSmooth = nil
+	local headLocalRot = nil
+	local vrState = {valid = false, rootCF = CFrame.new(), headCF = CFrame.new(), dirL = DOWN, dirR = DOWN}
+
+	local function vrMake(class, props, parent)
+		local o = Instance.new(class)
+		for k, v in pairs(props) do
+			o[k] = v
+		end
+		o.Parent = parent
+		return o
+	end
+
+	local vrGuiParent = targetParent
+	if vrGuiParent:FindFirstChild("SteoryHub_MobileJoyFixed") then
+		vrGuiParent.SteoryHub_MobileJoyFixed:Destroy()
+	end
+
+	local vrGui = vrMake("ScreenGui", {
+		Name = "SteoryHub_MobileJoyFixed",
+		ResetOnSpawn = false,
+		DisplayOrder = 99999,
+		IgnoreGuiInset = true,
+	}, vrGuiParent)
+
+	local vrPanel = vrMake("Frame", {
+		Size = UDim2.fromOffset(200, 190),
+		Position = UDim2.fromOffset(16, 16),
+		BackgroundColor3 = Color3.fromRGB(12, 14, 20),
+		BackgroundTransparency = 0.2,
+		BorderSizePixel = 0,
+		Active = true,
+		Draggable = true,
+		Visible = false,
+	}, vrGui)
+	vrMake("UICorner", {CornerRadius = UDim.new(0, 10)}, vrPanel)
+	vrMake("UIStroke", {Color = Color3.fromRGB(0, 200, 255), Transparency = 0.5, Thickness = 1.2}, vrPanel)
+
+	vrMake("TextLabel", {
+		Size = UDim2.new(1, 0, 0, 30),
+		Position = UDim2.fromOffset(0, 5),
+		BackgroundTransparency = 1,
+		Text = "<b>STEORYHUB · VR</b>",
+		TextColor3 = Color3.fromRGB(225, 235, 245),
+		Font = Enum.Font.Code,
+		TextSize = 12,
+	}, vrPanel)
+
+	local vrToggleBtn = vrMake("TextButton", {
+		Size = UDim2.new(1, -20, 0, 40),
+		Position = UDim2.fromOffset(10, 36),
+		BackgroundColor3 = Color3.fromRGB(150, 40, 40),
+		Text = "Ligar Modo VR",
+		TextColor3 = Color3.new(1, 1, 1),
+		Font = Enum.Font.GothamBold,
+		TextSize = 14,
+		BorderSizePixel = 0,
+	}, vrPanel)
+	vrMake("UICorner", {CornerRadius = UDim.new(0, 8)}, vrToggleBtn)
+
+	local headBtn = vrMake("TextButton", {
+		Size = UDim2.new(1, -20, 0, 32),
+		Position = UDim2.fromOffset(10, 82),
+		BackgroundColor3 = Color3.fromRGB(40, 150, 60),
+		Text = "Cabeça: SEGUE",
+		TextColor3 = Color3.new(1, 1, 1),
+		Font = Enum.Font.GothamBold,
+		TextSize = 13,
+		BorderSizePixel = 0,
+	}, vrPanel)
+	vrMake("UICorner", {CornerRadius = UDim.new(0, 8)}, headBtn)
+
+	local resetBtn = vrMake("TextButton", {
+		Size = UDim2.new(1, -20, 0, 32),
+		Position = UDim2.fromOffset(10, 120),
+		BackgroundColor3 = Color3.fromRGB(60, 70, 90),
+		Text = "Resetar Mãos",
+		TextColor3 = Color3.new(1, 1, 1),
+		Font = Enum.Font.GothamBold,
+		TextSize = 13,
+		BorderSizePixel = 0,
+	}, vrPanel)
+	vrMake("UICorner", {CornerRadius = UDim.new(0, 8)}, resetBtn)
+
+	local joystickGui = vrMake("Frame", {
+		Size = UDim2.fromScale(1, 1),
+		BackgroundTransparency = 1,
+		Visible = false,
+	}, vrGui)
+
+	local function createBlockedJoystick(position, sideLabel)
+		local blocker = vrMake("TextButton", {
+			Size = UDim2.fromOffset(120, 120),
+			Position = position,
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			BackgroundTransparency = 1,
+			Text = "",
+			AutoButtonColor = false,
+		}, joystickGui)
+
+		local base = vrMake("Frame", {
+			Size = UDim2.fromOffset(120, 120),
+			Position = UDim2.fromScale(0.5, 0.5),
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			BackgroundColor3 = Color3.fromRGB(40, 40, 40),
+			BackgroundTransparency = 0.4,
+			BorderSizePixel = 0,
+		}, blocker)
+		vrMake("UICorner", {CornerRadius = UDim.new(1, 0)}, base)
+
+		vrMake("TextLabel", {
+			Size = UDim2.fromScale(1, 1),
+			BackgroundTransparency = 1,
+			Text = sideLabel,
+			TextColor3 = Color3.fromRGB(200, 200, 200),
+			Font = Enum.Font.GothamBold,
+			TextSize = 13,
+		}, base)
+
+		local knob = vrMake("Frame", {
+			Size = UDim2.fromOffset(55, 55),
+			Position = UDim2.fromScale(0.5, 0.5),
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			BackgroundColor3 = Color3.fromRGB(0, 170, 255),
+			BackgroundTransparency = 0.1,
+			BorderSizePixel = 0,
+		}, base)
+		vrMake("UICorner", {CornerRadius = UDim.new(1, 0)}, knob)
+
+		return blocker, knob
+	end
+
+	local joyLeftBlocker, joyLeftKnob = createBlockedJoystick(UDim2.new(0.18, 0, 0.72, 0), "Mão Esq")
+	local joyRightBlocker, joyRightKnob = createBlockedJoystick(UDim2.new(0.82, 0, 0.72, 0), "Mão Dir")
+
+	local leftInputId, rightInputId = nil, nil
+	local leftDelta = Vector2.new(0, 0)
+	local rightDelta = Vector2.new(0, 0)
+	local joyRadius = 50
+
+	local function joyCenter(blocker)
+		return blocker.AbsolutePosition + blocker.AbsoluteSize / 2
+	end
+
+	local function inJoyZone(blocker, input)
+		local p = input.Position
+		return (Vector2.new(p.X, p.Y) - joyCenter(blocker)).Magnitude <= VR_CFG.joyHit
+	end
+
+	vrBind(joyLeftBlocker.InputBegan, function(input)
+		if not VR_S.enabled then return end
+		if input.UserInputType == Enum.UserInputType.Touch and not leftInputId and inJoyZone(joyLeftBlocker, input) then
+			leftInputId = input
+			pcall(function() input:Capture() end)
+		end
+	end)
+
+	vrBind(joyRightBlocker.InputBegan, function(input)
+		if not VR_S.enabled then return end
+		if input.UserInputType == Enum.UserInputType.Touch and not rightInputId and inJoyZone(joyRightBlocker, input) then
+			rightInputId = input
+			pcall(function() input:Capture() end)
+		end
+	end)
+
+	vrBind(UserInputService.InputChanged, function(input)
+		if not VR_S.enabled then return end
+		if input == leftInputId then
+			local center = joyCenter(joyLeftBlocker)
+			local current = input.Position
+			local diff = Vector2.new(current.X, current.Y) - center
+			if diff.Magnitude > joyRadius then
+				diff = diff.Unit * joyRadius
+			end
+			joyLeftKnob.Position = UDim2.new(0.5, diff.X, 0.5, diff.Y)
+			leftDelta = diff / joyRadius
+			hands.L.locked = false
+		elseif input == rightInputId then
+			local center = joyCenter(joyRightBlocker)
+			local current = input.Position
+			local diff = Vector2.new(current.X, current.Y) - center
+			if diff.Magnitude > joyRadius then
+				diff = diff.Unit * joyRadius
+			end
+			joyRightKnob.Position = UDim2.new(0.5, diff.X, 0.5, diff.Y)
+			rightDelta = diff / joyRadius
+			hands.R.locked = false
+		end
+	end)
+
+	local function resetJoysticks()
+		leftInputId, rightInputId = nil, nil
+		leftDelta, rightDelta = Vector2.new(0, 0), Vector2.new(0, 0)
+		joyLeftKnob.Position = UDim2.fromScale(0.5, 0.5)
+		joyRightKnob.Position = UDim2.fromScale(0.5, 0.5)
+		hands.L.locked, hands.R.locked = false, false
+	end
+
+	local function lockHand(h)
+		h.lockT = h.target
+		h.locked = true
+	end
+
+	vrBind(UserInputService.InputEnded, function(input)
+		if input == leftInputId then
+			leftInputId = nil
+			lockHand(hands.L)
+		elseif input == rightInputId then
+			rightInputId = nil
+			lockHand(hands.R)
+		end
+	end)
+
+	local function syncVRButtons()
+		if VR_S.enabled then
+			vrToggleBtn.BackgroundColor3 = Color3.fromRGB(40, 150, 60)
+			vrToggleBtn.Text = "Desligar VR"
+			joystickGui.Visible = true
+			if EX.vrToggleBtn then
+				EX.vrToggleBtn.Text = "VR: ON"
+				EX.vrToggleBtn.BackgroundColor3 = COLOR_ACCENT
+			end
+		else
+			vrToggleBtn.BackgroundColor3 = Color3.fromRGB(150, 40, 40)
+			vrToggleBtn.Text = "Ligar Modo VR"
+			joystickGui.Visible = false
+			resetJoysticks()
+			vrState.valid = false
+			if EX.vrToggleBtn then
+				EX.vrToggleBtn.Text = "VR: OFF"
+				EX.vrToggleBtn.BackgroundColor3 = COLOR_BTN_OFF
+			end
+		end
+	end
+
+	local function toggleVRMode(forceState)
+		if forceState ~= nil then
+			VR_S.enabled = forceState
+		else
+			VR_S.enabled = not VR_S.enabled
+		end
+		syncVRButtons()
+	end
+
+	vrBind(vrToggleBtn.MouseButton1Click, function()
+		toggleVRMode()
+	end)
+
+	if EX.vrToggleBtn then
+		vrBind(EX.vrToggleBtn.MouseButton1Click, function()
+			toggleVRMode()
+		end)
+	end
+
+	if EX.vrOpenBtn then
+		vrBind(EX.vrOpenBtn.MouseButton1Click, function()
+			vrPanel.Visible = not vrPanel.Visible
+			if vrPanel.Visible then
+				mainFrame.Visible = false
+				floatBtn.BackgroundTransparency = 0.3
+				floatBtn.TextColor3 = COLOR_ACCENT
+			end
+		end)
+	end
+
+	local function refreshHeadBtn()
+		if VR_S.headFollow then
+			headBtn.BackgroundColor3 = Color3.fromRGB(40, 150, 60)
+			headBtn.Text = "Cabeça: SEGUE"
+		else
+			headBtn.BackgroundColor3 = Color3.fromRGB(150, 40, 40)
+			headBtn.Text = "Cabeça: TRAVADA"
+		end
+	end
+
+	vrBind(headBtn.MouseButton1Click, function()
+		VR_S.headFollow = not VR_S.headFollow
+		if not VR_S.headFollow then
+			local char = LocalPlayer.Character
+			local root = char and char:FindFirstChild("HumanoidRootPart")
+			if root then
+				local base = headSmooth or Camera.CFrame
+				headLocalRot = root.CFrame.Rotation:Inverse() * base.Rotation
+			end
+		end
+		refreshHeadBtn()
+	end)
+
+	vrBind(resetBtn.MouseButton1Click, function()
+		resetJoysticks()
+	end)
+
+	local function makeMarker(color, letter)
+		local f = vrMake("Frame", {
+			Size = UDim2.fromOffset(22, 22),
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			BackgroundColor3 = color,
+			BackgroundTransparency = 0.55,
+			BorderSizePixel = 0,
+			Visible = false,
+		}, vrGui)
+		vrMake("UICorner", {CornerRadius = UDim.new(1, 0)}, f)
+		vrMake("UIStroke", {Color = color, Thickness = 2, Transparency = 0.1}, f)
+		vrMake("TextLabel", {
+			Size = UDim2.fromScale(1, 1),
+			BackgroundTransparency = 1,
+			Text = letter,
+			TextColor3 = Color3.new(1, 1, 1),
+			TextSize = 12,
+			Font = Enum.Font.GothamBold,
+		}, f)
+		return f
+	end
+
+	local markerL = makeMarker(Color3.fromRGB(255, 80, 80), "E")
+	local markerR = makeMarker(Color3.fromRGB(70, 140, 255), "D")
+
+	local function rotBetween(from, to)
+		local dot = clamp(from:Dot(to), -1, 1)
+		local axis = from:Cross(to)
+		if axis.Magnitude < 1e-4 then
+			if dot > 0 then return CFrame.new() end
+			return CFrame.fromAxisAngle(Vector3.xAxis, math.pi)
+		end
+		return CFrame.fromAxisAngle(axis.Unit, math.acos(dot))
+	end
+
+	local joints = {}
+	local function refreshJoints(char)
+		if joints.char == char and joints.neck and joints.neck.Parent then return end
+		joints.char = char
+		joints.neck = char:FindFirstChild("Neck", true)
+		joints.L = char:FindFirstChild("Left Shoulder", true) or char:FindFirstChild("LeftShoulder", true)
+		joints.R = char:FindFirstChild("Right Shoulder", true) or char:FindFirstChild("RightShoulder", true)
+	end
+
+	local function applyJoints()
+		if not VR_S.enabled or not vrState.valid then return end
+		local char = LocalPlayer.Character
+		if not char then return end
+		refreshJoints(char)
+		local n, l, r = joints.neck, joints.L, joints.R
+		if n and n.Part0 then
+			n.Transform = n.C0.Rotation:Inverse() * n.Part0.CFrame.Rotation:Inverse() * vrState.headCF.Rotation * n.C1.Rotation
+		end
+		if l and l.Part0 then
+			local fr = l.Part0.CFrame * l.C0
+			l.Transform = rotBetween(DOWN, fr:VectorToObjectSpace(vrState.dirL))
+		end
+		if r and r.Part0 then
+			local fr = r.Part0.CFrame * r.C0
+			r.Transform = rotBetween(DOWN, fr:VectorToObjectSpace(vrState.dirR))
+		end
+	end
+
+	local function stepSpring(h, target, dt)
+		local w = VR_CFG.smooth
+		local e = exp(-w * dt)
+		local x = h.pos - target
+		local tmp = h.vel + x * w
+		h.pos = target + (x + tmp * dt) * e
+		h.vel = (h.vel - tmp * w * dt) * e
+	end
+
+	local function buildHandCF(h)
+		local v = h.pos - h.shoulder
+		local dir = v.Magnitude > 0.05 and v.Unit or DOWN
+		h.dir = dir
+		local up = abs(dir.Y) > 0.98 and V3(0, 0, -1) or Vector3.yAxis
+		h.cf = CFrame.lookAt(h.pos, h.pos + dir, up)
+	end
+
+	local function handTarget(h, d, rootCF, yawFrame, camRot)
+		local nx, ny = d.X, -d.Y
+		if ny < -(1 - VR_CFG.snap) and abs(nx) < VR_CFG.snap then
+			nx, ny = 0, -1
+		end
+		local fs = clamp(1 + ny, 0, 1)
+		local off = V3(
+			-h.sign * VR_CFG.inward * fs + nx * VR_CFG.span,
+			-VR_CFG.drop * fs + ny * VR_CFG.span,
+			-VR_CFG.fwd * fs
+		)
+		local frame = yawFrame:Lerp(camRot, fs)
+		local world = rootCF:PointToWorldSpace(h.shoulder) + frame:VectorToWorldSpace(off)
+		return rootCF:PointToObjectSpace(world)
+	end
+
+	local lastSend = 0
+
+	vrBind(RunService.RenderStepped, function(dt)
+		dt = math.min(dt, 0.1)
+		local activeCam = workspace.CurrentCamera
+
+		local char = LocalPlayer.Character
+		local root = char and char:FindFirstChild("HumanoidRootPart")
+		if not root or not VR_S.enabled or not activeCam then
+			vrState.valid = false
+			markerL.Visible = false
+			markerR.Visible = false
+			return
+		end
+
+		local now = os.clock()
+		local rootCF = root.CFrame
+
+		local look = activeCam.CFrame.LookVector
+		local flat = V3(look.X, 0, look.Z)
+		local yawFrame = flat.Magnitude > 1e-3 and CFrame.lookAt(V3(0, 0, 0), flat.Unit) or rootCF.Rotation
+		local camRot = activeCam.CFrame.Rotation
+
+		hands.L.target = (hands.L.locked and hands.L.lockT) or handTarget(hands.L, leftDelta, rootCF, yawFrame, camRot)
+		hands.R.target = (hands.R.locked and hands.R.lockT) or handTarget(hands.R, rightDelta, rootCF, yawFrame, camRot)
+
+		for _, h in pairs({hands.L, hands.R}) do
+			stepSpring(h, h.target, dt)
+			buildHandCF(h)
+		end
+
+		local headPos = rootCF.Position + V3(0, 2, 0)
+		local headRot = activeCam.CFrame.Rotation
+		if not VR_S.headFollow and headLocalRot then
+			headRot = rootCF.Rotation * headLocalRot
+		end
+		local headTarget = CFrame.new(headPos) * headRot
+		if headSmooth then
+			headSmooth = headSmooth:Lerp(headTarget, 1 - exp(-dt * 18))
+		else
+			headSmooth = headTarget
+		end
+
+		vrState.valid = true
+		vrState.rootCF = rootCF
+		vrState.headCF = headSmooth
+		vrState.dirL = rootCF:VectorToWorldSpace(hands.L.dir)
+		vrState.dirR = rootCF:VectorToWorldSpace(hands.R.dir)
+
+		applyJoints()
+
+		if vrRemote and now - lastSend >= VR_CFG.sendRate then
+			lastSend = now
+			pcall(function()
+				vrRemote:FireServer(headSmooth, rootCF * hands.L.cf, rootCF * hands.R.cf)
+			end)
+		end
+
+		if VR_S.hud then
+			local pl, onL = activeCam:WorldToViewportPoint(rootCF:PointToWorldSpace(hands.L.pos))
+			local pr, onR = activeCam:WorldToViewportPoint(rootCF:PointToWorldSpace(hands.R.pos))
+			markerL.Visible = onL
+			markerR.Visible = onR
+			markerL.Position = UDim2.fromOffset(pl.X, pl.Y)
+			markerR.Position = UDim2.fromOffset(pr.X, pr.Y)
+		else
+			markerL.Visible = false
+			markerR.Visible = false
+		end
+	end)
+
+	local ncAcc = 0
+	vrBind(RunService.Stepped, function(_, dt)
+		applyJoints()
+		if VR_S.enabled and VR_S.noclip then
+			ncAcc = ncAcc + dt
+			if ncAcc >= 0.1 then
+				ncAcc = 0
+				for _, other in ipairs(Players:GetPlayers()) do
+					if other ~= LocalPlayer and other.Character then
+						for _, p in ipairs(other.Character:GetChildren()) do
+							if p:IsA("BasePart") then
+								p.CanCollide = false
+							end
+						end
+					end
+				end
+			end
+		end
+	end)
+
+	shared.SteoryHub_Cleanup = function()
+		for _, c in ipairs(vrConns) do
+			c:Disconnect()
+		end
+		VR_S.enabled = false
+		if vrGui then vrGui:Destroy() end
+		shared.SteoryHub_Cleanup = nil
+	end
+end
+log("VR SYSTEM selesai")
+
+local function performSearch(query)
+	query = query:lower():gsub("^%s+", ""):gsub("%s+$", "")
+	local emptyQuery = query == ""
+	local catHasMatch = {}
+
+	for _, section in ipairs(allSections) do
+		local ok = emptyQuery or section.name:find(query, 1, true) ~= nil
+		if not ok then
+			for _, feat in ipairs(section.features) do
+				if feat:find(query, 1, true) then ok = true break end
+			end
+		end
+		section.match = ok
+		section.container.Visible = ok
+		if ok then catHasMatch[section.cat] = true end
+	end
+
+	for _, page in pairs(UI.pages) do
+		local show = true
+		for _, obj in ipairs(page:GetChildren()) do
+			if obj:IsA("Frame") then
+				local sec = nil
+				for _, s in ipairs(allSections) do
+					if s.container == obj then sec = s break end
+				end
+				if sec then
+					show = sec.match
+				else
+					obj.Visible = show
+				end
+			end
+		end
+	end
+
+	for cat, b in pairs(UI.side) do
+		b.btn.TextTransparency = (emptyQuery or catHasMatch[cat]) and 0 or 0.6
+	end
+	if not emptyQuery and not catHasMatch[UI.cat] then
+		for _, c in ipairs(UI.cats) do
+			if catHasMatch[c[1]] then UI.select(c[1]) break end
+		end
+	end
+end
+
+searchBox:GetPropertyChangedSignal("Text"):Connect(function()
+	clearBtn.Visible = searchBox.Text ~= ""
+	performSearch(searchBox.Text)
+end)
+
+clearBtn.MouseButton1Click:Connect(function()
+	searchBox.Text = ""
+	clearBtn.Visible = false
+	performSearch("")
+end)
+
+searchBox.FocusLost:Connect(function()
+	performSearch(searchBox.Text)
+end)
+
+log("Search bar terpasang")
+
+local emoteList = {
+	{name = "Merasa Tidak Bersalah", id = "112508505246534"},
+	{name = "Aku Merasakan Hal Itu", id = "106257108870194"},
+	{name = "Tarian Tomat", id = "86004301790568"},
+	{name = "Macarane Funk", id = "113081812147325"},
+	{name = "Tarian Boggie", id = "91632911541432"},
+	{name = "Menari Sepanjang Masa", id = "102998462448180"},
+	{name = "Rasakan Musik Nya", id = "118956645124495"},
+	{name = "Shuffle Legizna", id = "126934083001037"},
+	{name = "Kortizol", id = "134596723448851"},
+	{name = "Opa opa", id = "95203055215253"},
+	{name = "Baby wow", id = "99893540110738"},
+	{name = "Tarian Karamel", id = "85104517879369"},
+	{name = "Gerakan pinggul Kawai", id = "85927053056830"},
+	{name = "Najha Hop", id = "71073488347302"},
+	{name = "Populer", id = "93062298566806"},
+	{name = "Orang Kaya", id = "122257458498464"},
+	{name = "kortizol rendah", id = "112988848576032"},
+	{name = "Gerakan Ayunan lucu", id = "75811656633567"},
+	{name = "Nya San", id = "106516971471692"},
+	{name = "Tarian yg Kuat", id = "99558490932154"},
+	{name = "buang gummy", id = "94495343075033"},
+	{name = "kelinci lembut manis", id = "85292726423061"},
+	{name = "Aura mengambang",      id = "88577949753516"},
+	{name = "Tren Bass",            id = "129878625827581"},
+	{name = "Beruang Pokie",        id = "71544115611242"},
+	{name = "Veryty dance",         id = "130002986359483"},
+	{name = "Dance bersinar",       id = "114188352527060"},
+	{name = "No Signal",            id = "140476334271629"},
+	{name = "Philvs Swing",         id = "96239696243074"},
+	{name = "Angry Bunny",          id = "93256533057528"},
+	{name = "Hakari",               id = "126041249033925"}
+}
+
+-- logika emote (pemilih = dropdown di halaman Karakter)
+do
+	local emoteIds, emoteNames = {}, {}
+	for _, e in ipairs(emoteList) do
+		emoteIds[e.name] = e.id
+		emoteNames[#emoteNames + 1] = e.name
+	end
+	EX.ddEmote.SetOptions(emoteNames)
+
+	local selectedEmote = nil
+	EX.ddEmote.OnSelect = function(n) selectedEmote = n end
+
+	local currentTrack, currentId = nil, nil
+
+	local function stopEmote()
+		if currentTrack then
+			pcall(function() if currentTrack.IsPlaying then currentTrack:Stop() end end)
+		end
+		currentTrack, currentId = nil, nil
+	end
+
+	local function playEmote(animId)
+		local char = LocalPlayer.Character
+		local hum = char and char:FindFirstChildOfClass("Humanoid")
+		if not hum then return end
+		local animator = hum:FindFirstChildOfClass("Animator") or Instance.new("Animator", hum)
+		if currentId == animId then stopEmote() return end
+		stopEmote()
+		local animation = Instance.new("Animation")
+		animation.AnimationId = "rbxassetid://" .. animId
+		local ok, newTrack = pcall(function() return animator:LoadAnimation(animation) end)
+		if not ok or not newTrack then
+			EX.Notify("Emote", "Gagal load emote", 3)
+			return
+		end
+		currentTrack, currentId = newTrack, animId
+		-- emote berjalan DI ATAS animasi pack (pack tetap hidup di bawahnya)
+		pcall(function() newTrack.Priority = Enum.AnimationPriority.Action3 end)
+		newTrack:Play()
+		newTrack.Stopped:Connect(function()
+			if currentTrack == newTrack then
+				currentTrack, currentId = nil, nil
+				EX.emotePlay.BackgroundColor3 = COLOR_BTN_OFF
+			end
+		end)
+	end
+
+	EX.emotePlay.MouseButton1Click:Connect(function()
+		local id = selectedEmote and emoteIds[selectedEmote]
+		if not id then EX.Notify("Emote", "Pilih emote dulu", 3) return end
+		playEmote(id)
+		EX.emotePlay.BackgroundColor3 = currentId and COLOR_ACCENT or COLOR_BTN_OFF
+	end)
+	EX.emoteStop.MouseButton1Click:Connect(function()
+		stopEmote()
+		EX.emotePlay.BackgroundColor3 = COLOR_BTN_OFF
+	end)
+
+	LocalPlayer.CharacterAdded:Connect(function()
+		currentTrack, currentId = nil, nil
+		EX.emotePlay.BackgroundColor3 = COLOR_BTN_OFF
+	end)
+end
+
+-- ==========================================
+-- ANIMASI PLAYER
+-- ==========================================
+log("Build ANIMASI PLAYER...")
+local animOk, animErr = pcall(function()
+
+	local animPacks = {
+	Jester = {Idle="92906009965693", Walk="130538871915624", Run="125726059374315", Jump="136634581513182"},
+	Sepeda = {Idle="118705131622673", Walk="132635903586649", Run="119485300648047", Jump="106745482563685"},
+	Fun = {Idle="134833459307654", Walk="125245850476471", Run="79578044953763", Jump="127388879475111"},
+	Terbalik = {Idle="120041795113957", Walk="104253672650154", Run="131275698171429", Jump="112894942004514"},
+	Chibi = {Idle="122929873660026", Walk="118129876065969", Run="85953467586672", Jump="112320337087858"},
+	LabaLaba = {Idle="123468010557793", Walk="77861256205150", Run="125135076142371", Jump="126014055939244"},
+	Tinggi = {Idle="115861827331809", Walk="113812266988443", Run="91885950900719", Jump="133250820635667"},
+	MafiaCrook = {Idle="98512716117364", Walk="95088608370695", Run="107717250716084", Jump="70801036394657"},
+	MichaelJackson = {Idle="76579131008067", Walk="109895644081665", Run="82448454508179", Jump="102290909947157"},
+	BosMafia = {Idle="74711895572854", Walk="82834582307760", Run="88478327704464", Jump="127120222038539"},
+	Sprinter = {Idle="78670233456525", Walk="106176122428044", Run="77128372412361", Jump="129165391997568"},
+	AnimatronikFNAF = {Idle="87342458718195", Walk="134185691383664", Run="86366320594130", Jump="101134984288424"},
+	VampirNinja = {Idle="86194177702911", Walk="92610969360969", Run="110527693208434", Jump="129451493810426"},
+	Sonic = {Idle="99005040893768", Walk="140699205407567", Run="89060218084634", Jump="105336472632330"},
+	DumbDumb = {Idle="139189947264706", Walk="122474284507454", Run="137340970562844", Jump="110623583422695"},
+	ChillBoy = {Idle="95677719468979", Walk="84164218578671", Run="135528367910161", Jump="112790884610872"},
+	SpiderHero = {Idle="87722152938224", Walk="119802088850397", Run="97619860065816", Jump="100489525375356"},
+	Mengantuk = {Idle="92185419115464", Walk="106325170240807", Run="73265105734014", Jump="134629050273307"},
+	Kartun = {Idle="10921071918", Walk="10921082452", Run="10921076136", Jump="10921078135"},
+	R6 = {Idle="96448591032797", Walk="93502656493474", Run="122422835386976", Jump="118640028683812"},
+	Adidas = {Idle="122257458498464", Walk="122150855457006", Run="82598234841035", Jump="75290611992385"},
+	Zombie = {Idle="96974919731243", Walk="80121113144110", Run="81566934925376", Jump="134971372149110"},
+	Berbulu = {Idle="114388570143470", Walk="121064571491477", Run="140693746477797", Jump="119832584543808"},
+	Motor = {Idle="", Walk="105799772704742", Run="81908059516564", Jump="85746755209580"},
+	Gear5 = {Idle="103508082071726", Walk="120478399104421", Run="105039577993267", Jump="125575074967424"},
+	ZombieMengantuk = {Idle="86480251359194", Walk="129767194333946", Run="72050477908546", Jump="80176655854953"},
+	Naoya = {Idle="105149630069175", Walk="119975629114821", Run="76265305721739", Jump="87139251664979"},
+	BadBoy = {Idle="110939321724226", Walk="102031415992902", Run="102140063554694", Jump="100698130816448"},
+	EmoSedih = {Idle="137064445053703", Walk="137952296348142", Run="97472335353897", Jump="138701843262347"},
+	Yuji = {Idle="127504618029106", Walk="128922864289266", Run="132458285945694", Jump="72825073432782"},
+	Kucing = {Idle="71744952570754", Walk="115467469253904", Run="139048574848085", Jump="95053052957405"},
+	MiniMe = {Idle="95740666194832", Walk="83682154404268", Run="86046103059668", Jump="75710495467494"},
+	Korblox = {Idle="76199803259238", Walk="105470520984435", Run="87698888266845", Jump="124450490259548"},
+	PemaluLucu = {Idle="96218620830862", Walk="112223915107090", Run="82398721448408", Jump="133420495569976"},
+	Monyet = {Idle="115101545161102", Walk="114883402230741", Run="117978445166427", Jump="89830607023438"},
+	MiniChibi = {Idle="75265466060657", Walk="135027125366801", Run="103228654381751", Jump="111496551036697"},
+	Doll3 = {Idle="83032187271383", Walk="78434960966537", Run="129768396663808", Jump="75369057994828"},
+	AyunanPemalu = {Idle="79307991232499", Walk="110376969855395", Run="130316627494431", Jump="86602718468982"},
+	SangatTinggi = {Idle="", Walk="89394284567845", Run="86307113372364", Jump="79132772327147"},
+	R6GadisPemalu = {Idle="118839812501034", Walk="72944670401936", Run="138647868309439", Jump="114684448967025"},
+	MonsterTinggi = {Idle="135749583237554", Walk="84003015820944", Run="110371190135906", Jump="74772997744432"},
+	MerangkakHoror = {Idle="94396374589657", Walk="106177311265792", Run="100844700730826", Jump="117891173550373"},
+	Terluka = {Idle="138993822616461", Walk="116592447518537", Run="131803659323126", Jump="108046430799437"},
+	MonsterMerangkak = {Idle="100831855029625", Walk="85387358610699", Run="110724614017870", Jump="118153208912482"},
+	PantulanAura = {Idle="109812899791215", Walk="92041813016145", Run="140048314755040", Jump="88900439097408"},
+	AnakKeren = {Idle="138243880544114", Walk="122387149078729", Run="88944083168261", Jump="135685674199878"},
+	BawaanRoblox = {Idle="129070569154856", Walk="139261189115265", Run="105835314126241", Jump="111767535761885"},
+	PedangBerat = {Idle="94725291257138", Walk="106444485147891", Run="92497014011625", Jump="76710259819467"},
+	PedangBerat2 = {Idle="119254290201021", Walk="76194804619492", Run="134003947606357", Jump="81129900734411"},
+	Rotasi = {Idle="90075657323264", Walk="128104960559774", Run="103063172773720", Jump="107109686622121"},
+	Locust = {Idle="119601514826376", Walk="117895353771757", Run="125997427276777", Jump="108326032628717"},
+	AuraTanpaKepala = {Idle="95940647344425", Walk="108323090087021", Run="133460187479238", Jump="78628427023575"},
+	Ular = {Idle="103815087792591", Walk="100940216604619", Run="127117422862953", Jump="128051150170917"},
+	Lalat = {Idle="85204473187592", Walk="95930481662205", Run="71062658341883", Jump="120481341636849"},
+	GorilaBlok = {Idle="120430544955454", Walk="74539064344201", Run="129221130612193", Jump="101443722642131"},
+	SCP096 = {Idle="91569878984022", Walk="124583008354077", Run="95141879984189", Jump="131000462950642"},
+	KucingV1 = {Idle="110290852805486", Walk="128562578525167", Run="102032294179355", Jump="78123184265997"},
+	Grimlock = {Idle="97162718438037", Walk="103245087435025", Run="75637011236663", Jump="128672925332182"},
+	KepercayaanMode = {Idle="129161798846518", Walk="125506525938428", Run="129192237180763", Jump="74883452167130"},
+	GadisJahatBosan = {Idle="102606858852622", Walk="88282649038968", Run="125528597915610", Jump="90237133389834"},
+	BonekaPutriKawaii = {Idle="122021514744245", Walk="132124419846279", Run="83883448407905", Jump="100271757644977"}
+	}
+
+	local activeMix = { Idle = "", Walk = "", Run = "", Jump = "" }
+	local animTracks = {}
+	local currentConnection = nil
+
+	local function applyAnimations()
+		local character = LocalPlayer.Character
+		if not character then return end
+		local hum = character:FindFirstChildOfClass("Humanoid")
+		if not hum then return end
+
+		local animateScript = character:FindFirstChild("Animate")
+
+		local anyOn = false
+		for _, id in pairs(activeMix) do
+			if id ~= "" then anyOn = true break end
+		end
+
+		if not anyOn then
+			if animateScript then pcall(function() animateScript.Disabled = false end) end
+			if currentConnection then pcall(function() currentConnection:Disconnect() end) currentConnection = nil end
+			for _, track in pairs(animTracks) do
+				task.spawn(function() pcall(function() if track.IsPlaying then track:Stop() end end) end)
+			end
+			animTracks = {}
+			hum.WalkSpeed = 16
+			return
+		end
+
+		if animateScript then pcall(function() animateScript.Disabled = true end) end
+
+		local animator = hum:FindFirstChildOfClass("Animator") or Instance.new("Animator", hum)
+
+		if currentConnection then pcall(function() currentConnection:Disconnect() end) currentConnection = nil end
+		for _, track in pairs(animTracks) do
+			task.spawn(function() pcall(function() if track.IsPlaying then track:Stop() end end) end)
+		end
+		animTracks = {}
+
+		for state, id in pairs(activeMix) do
+			if id ~= "" then
+				local anim = Instance.new("Animation")
+				anim.AnimationId = "rbxassetid://" .. id
+				local success, track = pcall(function() return animator:LoadAnimation(anim) end)
+
+				if success and track then
+					animTracks[state] = track
+					if state == "Idle" then
+						pcall(function() track.Priority = Enum.AnimationPriority.Idle end)
+					elseif state == "Walk" or state == "Run" then
+						pcall(function() track.Priority = Enum.AnimationPriority.Movement end)
+					elseif state == "Jump" then
+						pcall(function() track.Priority = Enum.AnimationPriority.Action end)
+					end
+					pcall(function() track.Looped = true end)
+				end
+			end
+		end
+
+		hum.WalkSpeed = 16
+		task.spawn(function()
+			while character.Parent and hum.Health > 0 do
+				task.wait(0.1)
+				if hum.MoveDirection.Magnitude > 0.1 then
+					if UserInputService:IsKeyDown(Enum.KeyCode.LeftShift) then
+						hum.WalkSpeed = 24
+					else
+						hum.WalkSpeed = 16
+					end
+				end
+			end
+		end)
+
+		local lastState = ""
+		currentConnection = RunService.Heartbeat:Connect(function()
+			if not character or not character.Parent or hum.Health <= 0 then
+				if currentConnection then pcall(function() currentConnection:Disconnect() end) end
+				return
+			end
+
+			local state = hum:GetState()
+			local speed = hum.WalkSpeed
+			local isMoving = hum.MoveDirection.Magnitude > 0.1
+
+			local function processTrack(trackName)
+				if lastState ~= trackName then
+					for name, track in pairs(animTracks) do
+						task.spawn(function() pcall(function() if track and track.IsPlaying then track:Stop() end end) end)
+					end
+
+					if animTracks[trackName] then
+						task.spawn(function() pcall(function() animTracks[trackName]:Play(0.1) end) end)
+					else
+						task.spawn(function()
+							pcall(function()
+								local defaultAnim = Instance.new("Animation")
+								local defaultTracks = {
+									Idle = "rbxassetid://507766666",
+									Walk = "rbxassetid://507777826",
+									Run = "rbxassetid://507767714",
+									Jump = "rbxassetid://507765000"
+								}
+								defaultAnim.AnimationId = defaultTracks[trackName]
+								local defTrack = animator:LoadAnimation(defaultAnim)
+								defTrack:Play(0.1)
+								animTracks["default_" .. trackName] = defTrack
+							end)
+						end)
+					end
+					lastState = trackName
+				end
+			end
+
+			if state == Enum.HumanoidStateType.Jumping or state == Enum.HumanoidStateType.Freefall then
+				processTrack("Jump")
+			elseif isMoving then
+				if speed > 20 then
+					processTrack("Run")
+				else
+					processTrack("Walk")
+				end
+			else
+				processTrack("Idle")
+			end
+		end)
+	end
+
+	LocalPlayer.CharacterAdded:Connect(function()
+		task.wait(1)
+		local anyOn = false
+		for _, id in pairs(activeMix) do
+			if id ~= "" then anyOn = true break end
+		end
+		if anyOn then applyAnimations() end
+	end)
+
+	-- PEMILIH PAKET (dropdown) + tombol, menggantikan jendela popup lama
+	local packNames = {}
+	for name in pairs(animPacks) do packNames[#packNames + 1] = name end
+	table.sort(packNames, function(a, b) return a:lower() < b:lower() end)
+	EX.ddAnim.SetOptions(packNames)
+
+	local selectedPack = nil
+	local STATES = { "Idle", "Walk", "Run", "Jump" }
+	local function emptyMix() return { Idle = "", Walk = "", Run = "", Jump = "" } end
+
+	local function refreshAnimBtns()
+		local function paint(b, on) b.BackgroundColor3 = on and COLOR_ACCENT or COLOR_BTN_OFF end
+		local any = false
+		for _, st in ipairs(STATES) do if activeMix[st] ~= "" then any = true end end
+		paint(EX.animAll, any)
+		paint(EX.animIdle, activeMix.Idle ~= "")
+		paint(EX.animWalk, activeMix.Walk ~= "")
+		paint(EX.animRun, activeMix.Run ~= "")
+		paint(EX.animJump, activeMix.Jump ~= "")
+	end
+
+	EX.ddAnim.OnSelect = function(n) selectedPack = n end
+
+	local function toggleState(state)
+		local pack = selectedPack and animPacks[selectedPack]
+		if not pack then EX.Notify("Animasi", "Pilih paket dulu", 3) return end
+		local id = pack[state]
+		if not id or id == "" then EX.Notify("Animasi", "Paket ini tidak punya " .. state, 3) return end
+		if activeMix[state] == id then activeMix[state] = "" else activeMix[state] = id end
+		applyAnimations()
+		refreshAnimBtns()
+		EX.Notify("Animasi", state .. (activeMix[state] ~= "" and ": ON" or ": OFF"), 2)
+	end
+
+	EX.animAll.MouseButton1Click:Connect(function()
+		local pack = selectedPack and animPacks[selectedPack]
+		if not pack then EX.Notify("Animasi", "Pilih paket dulu", 3) return end
+		-- aktif penuh = semua state non-kosong di paket sudah terpasang (dan minimal ada satu)
+		local fully, any = true, false
+		for _, st in ipairs(STATES) do
+			if pack[st] and pack[st] ~= "" then
+				any = true
+				if activeMix[st] ~= pack[st] then fully = false end
+			end
+		end
+		if any and fully then
+			activeMix = emptyMix()
+			applyAnimations()
+			EX.Notify("Animasi", "Dilepas", 2)
+		else
+			activeMix = emptyMix()
+			for _, st in ipairs(STATES) do
+				if pack[st] and pack[st] ~= "" then activeMix[st] = pack[st] end
+			end
+			applyAnimations()
+			EX.Notify("Animasi", "Berhasil dipakai: " .. selectedPack, 2)
+		end
+		refreshAnimBtns()
+	end)
+
+	EX.animOff.MouseButton1Click:Connect(function()
+		activeMix = emptyMix()
+		applyAnimations()
+		refreshAnimBtns()
+	end)
+
+	EX.animIdle.MouseButton1Click:Connect(function() toggleState("Idle") end)
+	EX.animWalk.MouseButton1Click:Connect(function() toggleState("Walk") end)
+	EX.animRun.MouseButton1Click:Connect(function() toggleState("Run") end)
+	EX.animJump.MouseButton1Click:Connect(function() toggleState("Jump") end)
+
+end) -- Ini penutup pcall ANIMASI
+
+if animOk then
+	log("ANIMASI PLAYER selesai")
+else
+	log("Animasi error: " .. tostring(animErr), true)
+end
+
+-- ==========================================
+-- MUSIC PLAYER (lokal, inline seperti Emote & Animasi)
+-- Lagu dibaca dari workspace/DeltaAudio/ lewat getcustomasset.
+-- Lagu yang belum ada di-download dari GitHub lewat tombol.
+-- Nama lagu = nama file tanpa ekstensi.
+-- ==========================================
+log("Build MUSIC PLAYER (lokal)...")
+local musicOk, musicErr = pcall(function()
+
+	local HttpService = game:GetService("HttpService")
+
+	local MCFG = {
+		folder = "DeltaAudio",
+		user = "roufabdur1505-lab",
+		repo = "Sound",
+		branch = "main",
+		subfolder = "",      -- isi kalau lagu ada di dalam folder repo
+		autoplay = false,    -- true = langsung muter lagu pertama yang sudah ke-download
+	}
+
+	local gca = getcustomasset or getsynasset
+	local httpRequest = (syn and syn.request) or request or http_request or (http and http.request)
+	local hasFS = (writefile and readfile and isfile and isfolder and makefolder and listfiles) and true or false
+
+	if hasFS and not isfolder(MCFG.folder) then
+		pcall(makefolder, MCFG.folder)
+	end
+
+	-- bersihkan sisa lagu dari eksekusi sebelumnya
+	pcall(function()
+		local old = workspace:FindFirstChild("MazzMusicTrack")
+		if old then old:Destroy() end
+	end)
+
+	-- ---------- helper ----------
+	local function httpGet(url)
+		if httpRequest then
+			local ok, res = pcall(httpRequest, {Url = url, Method = "GET"})
+			if ok and res and res.StatusCode == 200 and res.Body and #res.Body > 0 then
+				return res.Body
+			end
+		end
+		local ok, body = pcall(function() return game:HttpGet(url) end)
+		if ok and type(body) == "string" and #body > 0 then return body end
+		return nil
+	end
+
+	local function enc(s)
+		return (s:gsub("[^%w%-_%.~/]", function(c)
+			return string.format("%%%02X", c:byte())
+		end))
+	end
+
+	local function safeName(s)
+		return (s:gsub('[\\/:*?"<>|]', "_"))
+	end
+
+	local function stripExt(s)
+		return (s:gsub("%.%w+$", ""))
+	end
+
+	local function isAudioFile(name)
+		local ext = name:match("%.(%w+)$")
+		ext = ext and ext:lower()
+		return ext == "mp3" or ext == "ogg"
+	end
+
+	local function fmt(sec)
+		sec = math.max(0, math.floor(sec or 0))
+		return string.format("%d:%02d", math.floor(sec / 60), sec % 60)
+	end
+
+	-- ---------- data lagu ----------
+	local musicList = {}
+	local remoteItems = nil
+
+	local function scanLocal()
+		local res = {}
+		if not hasFS then return res end
+		local ok, files = pcall(listfiles, MCFG.folder)
+		if not ok or type(files) ~= "table" then return res end
+		for _, f in ipairs(files) do
+			local file = tostring(f):match("([^/\\]+)$")
+			if file and isAudioFile(file) and not file:match("^_cache_") then
+				res[file] = true
+			end
+		end
+		return res
+	end
+
+	local function buildList()
+		local localFiles = scanLocal()
+		local list, used = {}, {}
+		if remoteItems then
+			for _, it in ipairs(remoteItems) do
+				local file = safeName(it.name)
+				used[file] = true
+				list[#list + 1] = {
+					name = stripExt(it.name),
+					file = file,
+					path = MCFG.folder .. "/" .. file,
+					remotePath = it.path,
+					downloaded = localFiles[file] == true,
+				}
+			end
+		end
+		for file in pairs(localFiles) do
+			if not used[file] then
+				list[#list + 1] = {
+					name = stripExt(file),
+					file = file,
+					path = MCFG.folder .. "/" .. file,
+					downloaded = true,
+				}
+			end
+		end
+		table.sort(list, function(a, b) return a.name:lower() < b.name:lower() end)
+		return list
+	end
+
+	local function fetchRemote()
+		local url = string.format(
+			"https://api.github.com/repos/%s/%s/contents/%s?ref=%s",
+			MCFG.user, MCFG.repo, enc(MCFG.subfolder), MCFG.branch
+		)
+		local body = httpGet(url)
+		if not body then return false end
+		local ok, items = pcall(function() return HttpService:JSONDecode(body) end)
+		if not ok or type(items) ~= "table" then return false end
+		local out = {}
+		for _, it in ipairs(items) do
+			if it.type == "file" and it.name and isAudioFile(it.name) then
+				out[#out + 1] = it
+			end
+		end
+		remoteItems = out
+		return true
+	end
+
+	local function downloadTrack(track)
+		if track.busy or track.downloaded or not track.remotePath or not hasFS then return false end
+		track.busy = true
+		local rawUrl = string.format(
+			"https://raw.githubusercontent.com/%s/%s/%s/%s",
+			MCFG.user, MCFG.repo, MCFG.branch, enc(track.remotePath)
+		)
+		local data = httpGet(rawUrl)
+		local ok = data and #data > 1000 and pcall(writefile, track.path, data)
+		track.busy = false
+		if ok then
+			track.downloaded = true
+			track.checked = true
+			if data:sub(5, 8) == "ftyp" then track.badFormat = true end
+			return true
+		end
+		return false
+	end
+
+	-- ---------- state ----------
+	local dd = EX.ddMusic
+	local selFile = nil          -- file yang dipilih di dropdown
+	local playingFile = nil      -- file yang sedang diputar
+	local musicIndex = 0         -- indeks lagu yang sedang diputar
+	local musicVolume = 0.5
+	local repeatMode = "OFF"
+	local isMusicPlaying = false
+	local musicSound = nil
+	local musicOnEndedConn = nil
+	local statusMsg = nil
+	local busyAll = false
+	local optionToTrack = {}
+	local loadMusic, updateUI, refreshOptions
+
+	local YELLOW = Color3.fromRGB(255, 210, 90)
+
+	local function labelFor(t)
+		if t.badFormat then return "⚠ " .. t.name end
+		if not t.downloaded then return "⬇ " .. t.name end
+		return t.name
+	end
+
+	local function indexOfFile(file)
+		if not file then return nil end
+		for i, t in ipairs(musicList) do
+			if t.file == file then return i end
+		end
+		return nil
+	end
+
+	local function selectedTrack()
+		local i = indexOfFile(selFile)
+		return i and musicList[i] or nil
+	end
+
+	local function selectFile(file)
+		local i = indexOfFile(file)
+		if i then
+			selFile = file
+			dd.Select(labelFor(musicList[i]))
+		end
+	end
+
+	refreshOptions = function()
+		local names = {}
+		optionToTrack = {}
+		for _, t in ipairs(musicList) do
+			local l = labelFor(t)
+			names[#names + 1] = l
+			optionToTrack[l] = t
+		end
+		dd.SetOptions(names)
+		local cur = selectedTrack()
+		if cur then dd.Select(labelFor(cur)) end
+	end
+
+	dd.OnSelect = function(opt)
+		local t = optionToTrack[opt]
+		if t then selFile = t.file end
+		updateUI()
+	end
+
+	local function stopMusic()
+		if musicOnEndedConn then
+			pcall(function() musicOnEndedConn:Disconnect() end)
+			musicOnEndedConn = nil
+		end
+		if musicSound then
+			pcall(function() musicSound:Stop() musicSound:Destroy() end)
+			musicSound = nil
+		end
+	end
+
+	-- cari lagu berikutnya yang sudah ke-download dan formatnya benar
+	local function stepIndex(from, dir)
+		local n = #musicList
+		if n == 0 then return nil end
+		local i = from
+		for _ = 1, n do
+			i = i + dir
+			if i > n then i = 1 elseif i < 1 then i = n end
+			local t = musicList[i]
+			if t.downloaded and not t.badFormat then return i end
+		end
+		return nil
+	end
+
+	loadMusic = function(forceCopy)
+		stopMusic()
+		local track = musicList[musicIndex]
+		if not track then isMusicPlaying = false playingFile = nil updateUI() return end
+		if not track.downloaded then
+			isMusicPlaying = false
+			playingFile = nil
+			EX.Notify("Music", "Download lagunya dulu", 3)
+			updateUI()
+			return
+		end
+		if not gca then
+			isMusicPlaying = false
+			playingFile = nil
+			EX.Notify("Music", "Executor tidak support getcustomasset", 4)
+			updateUI()
+			return
+		end
+
+		-- cek format asli: M4A/AAC yang cuma diganti nama jadi .mp3 tidak didukung Roblox
+		if not track.checked then
+			track.checked = true
+			local okr, raw = pcall(readfile, track.path)
+			if okr and type(raw) == "string" and raw:sub(5, 8) == "ftyp" then
+				track.badFormat = true
+			end
+		end
+		if track.badFormat then
+			isMusicPlaying = false
+			playingFile = nil
+			EX.Notify("Music", "File ini M4A yang diganti nama jadi mp3. Convert dulu ke mp3 asli.", 5)
+			refreshOptions()
+			updateUI()
+			return
+		end
+
+		local path = track.path
+		if forceCopy then
+			-- cadangan: salin ke nama file sederhana kalau nama aslinya bermasalah (spasi, kurung, dll)
+			local ok, data = pcall(readfile, track.path)
+			if ok and data then
+				local ext = track.file:match("%.(%w+)$") or "mp3"
+				path = MCFG.folder .. "/_cache_play." .. ext
+				pcall(writefile, path, data)
+			end
+		end
+
+		local okAsset, asset = pcall(gca, path)
+		if not okAsset or not asset or asset == "" then
+			isMusicPlaying = false
+			playingFile = nil
+			EX.Notify("Music", "Gagal membaca file lagu", 3)
+			updateUI()
+			return
+		end
+
+		local snd = Instance.new("Sound")
+		snd.Name = "MazzMusicTrack"
+		snd.SoundId = asset
+		snd.Volume = musicVolume
+		snd.Looped = false
+		snd.Parent = workspace
+		musicSound = snd
+		playingFile = track.file
+		snd:Play()
+
+		musicOnEndedConn = snd.Ended:Connect(function()
+			if not isMusicPlaying or musicSound ~= snd then return end
+			if repeatMode == "ONE" then
+				loadMusic()
+				return
+			end
+			local nxt = stepIndex(musicIndex, 1)
+			if repeatMode == "ALL" then
+				if nxt then
+					musicIndex = nxt
+					selectFile(musicList[nxt].file)
+					loadMusic()
+				end
+			elseif nxt and nxt > musicIndex then
+				musicIndex = nxt
+				selectFile(musicList[nxt].file)
+				loadMusic()
+			else
+				isMusicPlaying = false
+				stopMusic()
+				playingFile = nil
+				updateUI()
+			end
+		end)
+
+		-- kalau 3 detik belum ke-load, coba lagi pakai salinan bernama sederhana
+		if not forceCopy then
+			task.delay(3, function()
+				if musicSound == snd and snd.Parent and snd.TimeLength == 0 and isMusicPlaying then
+					loadMusic(true)
+				end
+			end)
+		end
+
+		updateUI()
+	end
+
+	local function playIndex(i)
+		musicIndex = i
+		isMusicPlaying = true
+		loadMusic()
+	end
+
+	-- ---------- tampilan ----------
+	updateUI = function()
+		local function paint(b, on) b.BackgroundColor3 = on and COLOR_ACCENT or COLOR_BTN_OFF end
+		local t = selectedTrack()
+		local playingTrack = musicList[indexOfFile(playingFile) or 0]
+
+		local text, color
+		if statusMsg then
+			text, color = statusMsg, YELLOW
+		elseif #musicList == 0 then
+			text, color = "Belum ada lagu. Tekan Refresh atau Download Semua.", COLOR_TEXT_DIM
+		elseif musicSound and playingFile then
+			local nm = playingTrack and playingTrack.name or "?"
+			local playing = musicSound.Playing
+			text = (playing and "▶ " or "⏸ ") .. nm .. "   " .. fmt(musicSound.TimePosition) .. " / " .. fmt(musicSound.TimeLength)
+			color = playing and COLOR_ACCENT or COLOR_TEXT_DIM
+		elseif t then
+			if t.badFormat then
+				text, color = "M4A palsu: " .. t.name .. ". Convert ke mp3 asli.", Color3.fromRGB(255, 110, 110)
+			elseif t.downloaded then
+				text, color = "Dipilih: " .. t.name, COLOR_TEXT
+			else
+				text, color = "Belum di-download: " .. t.name, COLOR_TEXT_DIM
+			end
+		else
+			text, color = "Pilih lagu dari daftar di atas.", COLOR_TEXT_DIM
+		end
+		EX.musicInfo.Text = text
+		EX.musicInfo.TextColor3 = color
+
+		local isPlayingNow = musicSound ~= nil and musicSound.Playing
+		local sameTrack = musicSound ~= nil and (not selFile or playingFile == selFile)
+		if sameTrack and isPlayingNow then
+			EX.musicPlay.Text = "⏸ Pause"
+		elseif sameTrack then
+			EX.musicPlay.Text = "▶ Lanjut"
+		else
+			EX.musicPlay.Text = "▶ Play"
+		end
+		paint(EX.musicPlay, sameTrack and isPlayingNow)
+
+		EX.musicRepeat.Text = "🔁 Ulang: " .. repeatMode
+		paint(EX.musicRepeat, repeatMode ~= "OFF")
+		EX.musicVol.Text = "🔊 Volume: " .. math.floor(musicVolume * 100 + 0.5) .. "%"
+
+		if t and t.downloaded and not t.badFormat then
+			EX.musicDL.Text = "✓ Sudah Tersimpan"
+			paint(EX.musicDL, false)
+		else
+			EX.musicDL.Text = "⬇ Download Lagu Ini"
+			paint(EX.musicDL, t ~= nil)
+		end
+
+		local missing = 0
+		for _, tr in ipairs(musicList) do
+			if not tr.downloaded then missing = missing + 1 end
+		end
+		if missing > 0 then
+			EX.musicDLAll.Text = "⬇ Download Semua (" .. missing .. ")"
+			paint(EX.musicDLAll, true)
+		else
+			EX.musicDLAll.Text = "✓ Semua Tersimpan"
+			paint(EX.musicDLAll, false)
+		end
+	end
+
+	local function reloadList(withRemote)
+		local keep = playingFile
+		if withRemote then fetchRemote() end
+		musicList = buildList()
+		musicIndex = indexOfFile(keep) or 0
+		refreshOptions()
+		updateUI()
+	end
+
+	-- ---------- tombol ----------
+	EX.musicPlay.MouseButton1Click:Connect(function()
+		local t = selectedTrack()
+		if musicSound and (not selFile or playingFile == selFile) then
+			if musicSound.Playing then
+				isMusicPlaying = false
+				pcall(function() musicSound:Pause() end)
+			else
+				isMusicPlaying = true
+				if musicSound.IsPaused then
+					pcall(function() musicSound:Resume() end)
+				else
+					musicSound:Play()
+				end
+			end
+			updateUI()
+			return
+		end
+		if not t then
+			local first = stepIndex(0, 1)
+			if not first then EX.Notify("Music", "Belum ada lagu yang di-download", 3) return end
+			selectFile(musicList[first].file)
+			t = musicList[first]
+		end
+		if not t.downloaded then EX.Notify("Music", "Download lagunya dulu", 3) return end
+		playIndex(indexOfFile(t.file))
+	end)
+
+	EX.musicStop.MouseButton1Click:Connect(function()
+		isMusicPlaying = false
+		stopMusic()
+		playingFile = nil
+		updateUI()
+	end)
+
+	local function nav(dir)
+		local base = indexOfFile(playingFile or selFile) or 0
+		local i = stepIndex(base, dir)
+		if not i then EX.Notify("Music", "Belum ada lagu yang bisa diputar", 3) return end
+		selectFile(musicList[i].file)
+		if isMusicPlaying then
+			playIndex(i)
+		else
+			musicIndex = i
+			updateUI()
+		end
+	end
+	EX.musicPrev.MouseButton1Click:Connect(function() nav(-1) end)
+	EX.musicNext.MouseButton1Click:Connect(function() nav(1) end)
+
+	EX.musicRepeat.MouseButton1Click:Connect(function()
+		if repeatMode == "OFF" then repeatMode = "ALL"
+		elseif repeatMode == "ALL" then repeatMode = "ONE"
+		else repeatMode = "OFF" end
+		updateUI()
+	end)
+
+	EX.musicVol.MouseButton1Click:Connect(function()
+		musicVolume = musicVolume + 0.1
+		if musicVolume > 1.01 then musicVolume = 0.1 end
+		if musicSound then musicSound.Volume = musicVolume end
+		updateUI()
+	end)
+
+	EX.musicDL.MouseButton1Click:Connect(function()
+		local t = selectedTrack()
+		if not t then EX.Notify("Music", "Pilih lagu dulu", 2) return end
+		if t.downloaded then EX.Notify("Music", "Lagu ini sudah tersimpan", 2) return end
+		if t.busy then return end
+		if not hasFS then EX.Notify("Music", "Executor tidak support writefile", 4) return end
+		statusMsg = "Mengunduh: " .. t.name .. " ..."
+		updateUI()
+		task.spawn(function()
+			local ok = downloadTrack(t)
+			statusMsg = nil
+			if ok then
+				EX.Notify("Music", "Tersimpan: " .. t.name, 3)
+				refreshOptions()
+			else
+				EX.Notify("Music", "Gagal download: " .. t.name, 3)
+			end
+			updateUI()
+		end)
+	end)
+
+	EX.musicDLAll.MouseButton1Click:Connect(function()
+		if busyAll then return end
+		if not hasFS then EX.Notify("Music", "Executor tidak support writefile", 4) return end
+		busyAll = true
+		task.spawn(function()
+			local ok, fail, n = 0, 0, 0
+			for _, tr in ipairs(musicList) do
+				if not tr.downloaded and tr.remotePath then
+					n = n + 1
+					statusMsg = "Mengunduh " .. n .. ": " .. tr.name .. " ..."
+					updateUI()
+					if downloadTrack(tr) then ok = ok + 1 else fail = fail + 1 end
+				end
+			end
+			busyAll = false
+			statusMsg = nil
+			refreshOptions()
+			updateUI()
+			EX.Notify("Music", string.format("Selesai. Baru %d | gagal %d", ok, fail), 4)
+		end)
+	end)
+
+	EX.musicRefresh.MouseButton1Click:Connect(function()
+		statusMsg = "Mengambil daftar dari GitHub ..."
+		updateUI()
+		task.spawn(function()
+			reloadList(true)
+			statusMsg = nil
+			updateUI()
+		end)
+	end)
+
+	-- ---------- seek bar ----------
+	do
+		local bg, bar = EX.musicSeekBg, EX.musicSeekBar
+		local seeking = false
+		local page = bg.Parent
+		local function seekFrom(input)
+			if musicSound and musicSound.TimeLength > 0 then
+				local r = math.clamp((input.Position.X - bar.AbsolutePosition.X) / math.max(bar.AbsoluteSize.X, 1), 0, 1)
+				musicSound.TimePosition = r * musicSound.TimeLength
+			end
+		end
+		bg.Active = true
+		bg.InputBegan:Connect(function(input)
+			if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+				seeking = true
+				if page and page:IsA("ScrollingFrame") then page.ScrollingEnabled = false end
+				seekFrom(input)
+			end
+		end)
+		UserInputService.InputChanged:Connect(function(input)
+			if seeking and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
+				seekFrom(input)
+			end
+		end)
+		UserInputService.InputEnded:Connect(function(input)
+			if seeking and (input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch) then
+				seeking = false
+				if page and page:IsA("ScrollingFrame") then page.ScrollingEnabled = true end
+			end
+		end)
+
+		local acc = 0
+		RunService.Heartbeat:Connect(function(dt)
+			if musicSound then
+				local len = musicSound.TimeLength or 0
+				local ratio = len > 0 and math.clamp(musicSound.TimePosition / len, 0, 1) or 0
+				EX.musicSeekFill.Size = UDim2.new(ratio, 0, 1, 0)
+				EX.musicSeekKnob.Position = UDim2.new(ratio, -7, 0.5, -7)
+				acc = acc + dt
+				if acc >= 0.25 then
+					acc = 0
+					updateUI()
+				end
+			elseif EX.musicSeekFill.Size.X.Scale ~= 0 then
+				EX.musicSeekFill.Size = UDim2.new(0, 0, 1, 0)
+				EX.musicSeekKnob.Position = UDim2.new(0, -7, 0.5, -7)
+			end
+		end)
+	end
+
+	-- ---------- mulai ----------
+	reloadList(false) -- tampilkan file lokal dulu (langsung)
+	task.spawn(function()
+		reloadList(true) -- lalu gabungkan dengan daftar GitHub
+		if MCFG.autoplay then
+			local first = stepIndex(0, 1)
+			if first then
+				selectFile(musicList[first].file)
+				playIndex(first)
+			end
+		end
+	end)
+
+end)
+
+if musicOk then
+	log("MUSIC PLAYER selesai")
+else
+	log("Music error: " .. tostring(musicErr), true)
+end
+
+-- ==========================================
+-- OPENING LOGIC
+-- ==========================================
+log("Reached opening logic")
+if screenGui then 
+	screenGui.Enabled = false 
+	showLoadingScreen() -- Panggil loadingnya di sini
+	screenGui.Enabled = true 
+end
+
+local isMenuOpen = false
+floatBtn.MouseButton1Click:Connect(function()
+	log("Logo RouF diklik!")
+	isMenuOpen = not mainFrame.Visible
+	if isMenuOpen then
+		floatBtn.BackgroundTransparency = 0.5
+		floatBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+		mainFrame.Visible = true
+	else
+		floatBtn.BackgroundTransparency = 0.3
+		floatBtn.TextColor3 = COLOR_ACCENT
+		mainFrame.Visible = false
+	end
+end)
+
+local grooveConfig = { Distance = 0.5, Speed = 1, BehindOffset = 1.5 }
+local grooveActive = false
+local grooveConnection = nil
+local groovePhase = 0
+
+local function getTargetPlayer()
+	local p = UI.groovePicker and UI.groovePicker.GetSelected()
+	if p and p ~= LocalPlayer then return p end
+	return nil
+end
+
+-- FUNGSI AIMBOT TERDEKAT
+local function getNearestPlayer()
+	local nearest = nil
+	local shortestDistance = math.huge
+	local myChar = LocalPlayer.Character
+	if not myChar then return nil end
+	local myHRP = myChar:FindFirstChild("HumanoidRootPart")
+	if not myHRP then return nil end
+
+	for _, p in pairs(Players:GetPlayers()) do
+		if p ~= LocalPlayer and p.Character then
+			local hrp = p.Character:FindFirstChild("HumanoidRootPart")
+			local hum = p.Character:FindFirstChildOfClass("Humanoid")
+			if hrp and hum and hum.Health > 0 then
+				local dist = (hrp.Position - myHRP.Position).Magnitude
+				if dist < shortestDistance then
+					shortestDistance = dist
+					nearest = p
+				end
+			end
+		end
+	end
+	return nearest
+end
+
+local function getChar(plr)
+	local char = plr and plr.Character
+	if not char then return nil end
+	local hrp = char:FindFirstChild("HumanoidRootPart")
+	local hum = char:FindFirstChildOfClass("Humanoid")
+	if not hrp or not hum or hum.Health <= 0 then return nil end
+	return char, hrp, hum
+end
+
+grooveTPBtn.MouseButton1Click:Connect(function()
+	grooveActive = not grooveActive
+	if grooveActive then
+		grooveTPBtn.Text = "GROOVE TP: ON"
+		grooveTPBtn.BackgroundColor3 = COLOR_ACCENT
+		groovePhase = 0
+		if grooveConnection then grooveConnection:Disconnect() end
+		grooveConnection = RunService.RenderStepped:Connect(function(dt)
+			if not grooveActive then return end
+			local target = getTargetPlayer()
+			if not target then return end
+			local _, myHRP = getChar(LocalPlayer)
+			local _, targetHRP = getChar(target)
+			if myHRP and targetHRP then
+				local baseCF = targetHRP.CFrame * CFrame.new(0, 0, grooveConfig.BehindOffset)
+				groovePhase = groovePhase + dt * grooveConfig.Speed
+				local offsetZ = math.sin(groovePhase) * grooveConfig.Distance
+				local newCF = baseCF * CFrame.new(0, 0, offsetZ)
+				myHRP.CFrame = CFrame.new(newCF.Position, targetHRP.Position)
+				myHRP.AssemblyLinearVelocity = Vector3.new(0, 0, 0)
+				myHRP.AssemblyAngularVelocity = Vector3.new(0, 0, 0)
+			end
+		end)
+	else
+		grooveTPBtn.Text = "GROOVE TP: OFF"
+		grooveTPBtn.BackgroundColor3 = COLOR_BTN_OFF
+		if grooveConnection then grooveConnection:Disconnect() grooveConnection = nil end
+	end
+end)
+
+LocalPlayer.CharacterAdded:Connect(function()
+	if grooveActive then
+		grooveActive = false
+		grooveTPBtn.Text = "GROOVE TP: OFF"
+		grooveTPBtn.BackgroundColor3 = COLOR_BTN_OFF
+		if grooveConnection then grooveConnection:Disconnect() grooveConnection = nil end
+	end
+end)
+
+local aimbotActive = false
+aimbotBtn.MouseButton1Click:Connect(function()
+	aimbotActive = not aimbotActive
+	aimbotBtn.Text = aimbotActive and "AIMBOT: ON" or "AIMBOT: OFF"
+	aimbotBtn.BackgroundColor3 = aimbotActive and COLOR_ACCENT or COLOR_BTN_OFF
+end)
+
+task.spawn(function()
+	while true do
+		RunService.Heartbeat:Wait()
+		pcall(function()
+			if aimbotActive then
+				local targetPlayer = getNearestPlayer() -- MENGGUNAKAN FUNGSI TERDEKAT
+				if targetPlayer and targetPlayer.Character then
+					local tHRP = targetPlayer.Character:FindFirstChild("HumanoidRootPart")
+					local tHum = targetPlayer.Character:FindFirstChildOfClass("Humanoid")
+					if tHRP and tHum and tHum.Health > 0 then
+						local camPos = Camera.CFrame.Position
+						local targetPos = tHRP.Position + Vector3.new(0, AimConfig.AimOffset, 0)
+						local dir = (targetPos - camPos).Unit
+						local smoothed = Camera.CFrame.LookVector:Lerp(dir, 1 - AimConfig.Smoothness)
+						Camera.CFrame = CFrame.lookAt(camPos, camPos + smoothed.Unit)
+						local dist = (tHRP.Position - Camera.CFrame.Position).Magnitude
+						aimbotInfoLabel.Text = "🎯 Target: " .. targetPlayer.Name .. " (" .. math.floor(dist) .. "m)"
+					end
+				else
+					aimbotInfoLabel.Text = "🎯 Locked Target: None"
+				end
+			end
+		end)
+	end
+end)
+
+
+local espEnabled, showName, flyEnabled, noclipEnabled, antiLagEnabled, freecamEnabled = false, false, false, false, false, false
+local boostFPSEnabled, fullbrightEnabled = false, false
+local flySpeed, camSpeed = 50, 1.0
+local flyThreadRunning = false
+local noclipConnection = nil
+
+do -- pembungkus agar tidak mepet batas 200 variabel local
+local espColor = Color3.fromRGB(100, 200, 255)
+local colorIndex = 1
+local espColors = { Color3.fromRGB(100, 200, 255), Color3.fromRGB(0, 255, 100) }
+local colorSymbols = {"🔵", "🟢"}
+
+local fcConnection = nil
+local fcInputConns = {}
+local fcYaw, fcPitch = 0, 0
+local fcLeftTouch, fcRightTouch = nil, nil
+local fcLeftStart = Vector2.new(0, 0)
+local fcLastRightPos = nil
+local fcSmoothMoveX, fcSmoothMoveY = 0, 0
+local fcSmoothLookX, fcSmoothLookY = 0, 0
+local fcMoveX, fcMoveY = 0, 0
+local fcLookX, fcLookY = 0, 0
+local screenW = Camera.ViewportSize.X
+Camera:GetPropertyChangedSignal("ViewportSize"):Connect(function()
+	screenW = Camera.ViewportSize.X
+end)
+
+local function addNameTag(player)
+	if not player.Character then return end
+	local head = player.Character:FindFirstChild("Head") or player.Character:FindFirstChild("HumanoidRootPart")
+	if head and not player.Character:FindFirstChild("ESP_NameTag") then
+		local billboard = Instance.new("BillboardGui")
+		billboard.Name = "ESP_NameTag"
+		billboard.Size = UDim2.new(0, 200, 0, 30)
+		billboard.Adornee = head
+		billboard.StudsOffset = Vector3.new(0, 2.5, 0)
+		billboard.AlwaysOnTop = true
+		billboard.Parent = player.Character
+		local label = Instance.new("TextLabel")
+		label.Parent = billboard
+		label.Size = UDim2.new(1, 0, 1, 0)
+		label.BackgroundTransparency = 1
+		label.Text = player.Name
+		label.TextColor3 = Color3.fromRGB(255, 255, 255)
+		label.TextScaled = true
+		label.Font = Enum.Font.GothamBold
+		label.TextStrokeTransparency = 0
+		label.TextStrokeColor3 = Color3.new(0, 0, 0)
+	end
+end
+
+local function createESP(player)
+	if not player.Character then return end
+	if player.Character:FindFirstChild("ESP_Highlight") then return end
+	local highlight = Instance.new("Highlight")
+	highlight.Name = "ESP_Highlight"
+	highlight.FillTransparency = 1
+	highlight.OutlineTransparency = 0
+	highlight.FillColor = espColor
+	highlight.OutlineColor = espColor
+	highlight.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
+	highlight.Adornee = player.Character
+	highlight.Parent = player.Character
+	if showName then addNameTag(player) end
+end
+
+local function removeESP(player)
+	if player.Character then
+		if player.Character:FindFirstChild("ESP_Highlight") then player.Character.ESP_Highlight:Destroy() end
+		if player.Character:FindFirstChild("ESP_NameTag") then player.Character.ESP_NameTag:Destroy() end
+	end
+end
+
+local frames = 0
+local lastTime = tick()
+RunService.RenderStepped:Connect(function()
+	if not antiLagEnabled then return end
+	frames = frames + 1
+	local now = tick()
+	if now - lastTime >= 1 then
+		fpsLabel.Text = "FPS: " .. frames
+		frames = 0
+		lastTime = now
+	end
+end)
+
+espBtn.MouseButton1Click:Connect(function()
+	espEnabled = not espEnabled
+	espBtn.Text = espEnabled and "ESP: ON" or "ESP: OFF"
+	espBtn.BackgroundColor3 = espEnabled and COLOR_ACCENT or COLOR_BTN_OFF
+	if espEnabled then for _, p in pairs(Players:GetPlayers()) do if p ~= LocalPlayer then createESP(p) end end
+	else for _, p in pairs(Players:GetPlayers()) do removeESP(p) end end
+end)
+
+nameBtn.MouseButton1Click:Connect(function()
+	showName = not showName
+	nameBtn.Text = showName and "NAMETAG: ON" or "NAMETAG: OFF"
+	nameBtn.BackgroundColor3 = showName and COLOR_ACCENT or COLOR_BTN_OFF
+	if showName then for _, p in pairs(Players:GetPlayers()) do if p ~= LocalPlayer then addNameTag(p) end end
+	else for _, p in pairs(Players:GetPlayers()) do if p.Character and p.Character:FindFirstChild("ESP_NameTag") then p.Character.ESP_NameTag:Destroy() end end end
+end)
+
+colorBtn.MouseButton1Click:Connect(function()
+	colorIndex = colorIndex % #espColors + 1
+	espColor = espColors[colorIndex]
+	colorBtn.Text = "Warna: " .. colorSymbols[colorIndex]
+	for _, p in pairs(Players:GetPlayers()) do
+		if p ~= LocalPlayer and p.Character then
+			local hl = p.Character:FindFirstChild("ESP_Highlight")
+			if hl then hl.FillColor = espColor hl.OutlineColor = espColor end
+		end
+	end
+end)
+
+noclipBtn.MouseButton1Click:Connect(function()
+	noclipEnabled = not noclipEnabled
+	noclipBtn.Text = noclipEnabled and "NOCLIP: ON" or "NOCLIP: OFF"
+	noclipBtn.BackgroundColor3 = noclipEnabled and COLOR_ACCENT or COLOR_BTN_OFF
+	if noclipEnabled then
+		if noclipConnection then noclipConnection:Disconnect() end
+		noclipConnection = RunService.Stepped:Connect(function()
+			if not noclipEnabled then return end
+			pcall(function()
+				local char = LocalPlayer.Character
+				if not char then return end
+				for _, p in pairs(char:GetDescendants()) do if p:IsA("BasePart") then p.CanCollide = false end end
+			end)
+		end)
+	else
+		if noclipConnection then noclipConnection:Disconnect() noclipConnection = nil end
+	end
+end)
+
+flyBtn.MouseButton1Click:Connect(function()
+	flyEnabled = not flyEnabled
+	flyBtn.Text = flyEnabled and "FLY: ON" or "FLY: OFF"
+	flyBtn.BackgroundColor3 = flyEnabled and COLOR_ACCENT or COLOR_BTN_OFF
+	if flyEnabled then
+		if flyThreadRunning then return end
+		flyThreadRunning = true
+		local char = LocalPlayer.Character
+		local hum = char and char:FindFirstChildOfClass("Humanoid")
+		if not hum then return end
+		hum.PlatformStand = true
+		if char:FindFirstChild("Animate") then char.Animate.Disabled = true end
+		local bodyPart = char:FindFirstChild("Torso") or char:FindFirstChild("UpperTorso")
+		if not bodyPart then return end
+		local bg = Instance.new("BodyGyro", bodyPart)
+		bg.P = 9e4
+		bg.maxTorque = Vector3.new(9e9, 9e9, 9e9)
+		bg.cframe = bodyPart.CFrame
+		local bv = Instance.new("BodyVelocity", bodyPart)
+		bv.velocity = Vector3.new(0, 0.1, 0)
+		bv.maxForce = Vector3.new(9e9, 9e9, 9e9)
+		task.spawn(function()
+			while flyEnabled do
+				RunService.RenderStepped:Wait()
+				pcall(function()
+					local c = LocalPlayer.Character
+					local h = c and c:FindFirstChildOfClass("Humanoid")
+					if not h then return end
+					local cam = workspace.CurrentCamera
+					local dir = Vector3.new(0,0,0)
+					if h.MoveDirection.Magnitude > 0.1 then
+						local camLook = cam.CFrame.LookVector
+						local camRight = cam.CFrame.RightVector
+						local md = h.MoveDirection
+						local flatLook = Vector3.new(camLook.X, 0, camLook.Z).Unit
+						local flatRight = Vector3.new(camRight.X, 0, camRight.Z).Unit
+						local fwd = md:Dot(flatLook)
+						local rgt = md:Dot(flatRight)
+						dir = (flatLook * fwd) + (flatRight * rgt)
+						if fwd > 0.1 then dir = (camLook * fwd) + (camRight * rgt) end
+					end
+					if dir.Magnitude > 0.1 then bv.velocity = dir.Unit * flySpeed
+					else bv.velocity = Vector3.new(0,0,0) end
+					bg.cframe = cam.CFrame
+				end)
+			end
+			bg:Destroy()
+			bv:Destroy()
+			pcall(function()
+				local c = LocalPlayer.Character
+				local h = c and c:FindFirstChildOfClass("Humanoid")
+				if h then h.PlatformStand = false end
+				if c and c:FindFirstChild("Animate") then c.Animate.Disabled = false end
+			end)
+			flyThreadRunning = false
+		end)
+	else
+		task.delay(0.2, function() flyThreadRunning = false end)
+	end
+end)
+
+fcToggleBtn.MouseButton1Click:Connect(function()
+	freecamEnabled = not freecamEnabled
+	fcToggleBtn.Text = freecamEnabled and "FREECAM: ON" or "FREECAM: OFF"
+	fcToggleBtn.BackgroundColor3 = freecamEnabled and COLOR_ACCENT or COLOR_BTN_OFF
+	if freecamEnabled then
+		if fcConnection then return end
+		local cf = Camera.CFrame
+		local camPos = cf.Position
+		fcYaw = math.atan2(-cf.LookVector.X, -cf.LookVector.Z)
+		fcPitch = math.asin(math.clamp(cf.LookVector.Y, -1, 1))
+		Camera.CameraType = Enum.CameraType.Scriptable
+		local char = LocalPlayer.Character
+		if char then
+			local hrp = char:FindFirstChild("HumanoidRootPart")
+			local hum = char:FindFirstChildOfClass("Humanoid")
+			if hrp then hrp.Anchored = true end
+			if hum then hum.WalkSpeed = 0 hum.JumpPower = 0 end
+		end
+		table.insert(fcInputConns, UserInputService.TouchStarted:Connect(function(input, gpe)
+			if gpe or not freecamEnabled then return end
+			local pos = Vector2.new(input.Position.X, input.Position.Y)
+			if pos.X < screenW / 2 then fcLeftTouch = input fcLeftStart = pos
+			else fcRightTouch = input fcLastRightPos = pos end
+		end))
+		table.insert(fcInputConns, UserInputService.TouchMoved:Connect(function(input)
+			if not freecamEnabled then return end
+			local pos = Vector2.new(input.Position.X, input.Position.Y)
+			if input == fcLeftTouch then
+				local delta = pos - fcLeftStart
+				fcMoveX = math.clamp(delta.X / 50, -1, 1)
+				fcMoveY = math.clamp(-delta.Y / 50, -1, 1)
+			elseif input == fcRightTouch then
+				if fcLastRightPos then
+					local delta = pos - fcLastRightPos
+					fcLookX = delta.X * 0.010
+					fcLookY = delta.Y * 0.010
+				end
+				fcLastRightPos = pos
+			end
+		end))
+		table.insert(fcInputConns, UserInputService.TouchEnded:Connect(function(input)
+			if input == fcLeftTouch then fcLeftTouch = nil fcMoveX, fcMoveY = 0, 0
+			elseif input == fcRightTouch then fcRightTouch = nil fcLookX, fcLookY = 0, 0 fcLastRightPos = nil end
+		end))
+		fcConnection = RunService.RenderStepped:Connect(function(dt)
+			if not freecamEnabled then return end
+			dt = math.min(dt, 1/20)
+			local rotAlpha = 1 - math.exp(-18 * dt)
+			local moveAlpha = 1 - math.exp(-12 * dt)
+			fcSmoothLookX = fcSmoothLookX + (fcLookX - fcSmoothLookX) * rotAlpha
+			fcSmoothLookY = fcSmoothLookY + (fcLookY - fcSmoothLookY) * rotAlpha
+			fcSmoothMoveX = fcSmoothMoveX + (fcMoveX - fcSmoothMoveX) * moveAlpha
+			fcSmoothMoveY = fcSmoothMoveY + (fcMoveY - fcSmoothMoveY) * moveAlpha
+			if math.abs(fcSmoothLookX) > 0.0001 or math.abs(fcSmoothLookY) > 0.0001 then
+				fcYaw = fcYaw - fcSmoothLookX
+				fcPitch = fcPitch - fcSmoothLookY
+				fcPitch = math.clamp(fcPitch, -1.3, 1.3)
+			end
+			local rotCF = CFrame.Angles(0, fcYaw, 0) * CFrame.Angles(fcPitch, 0, 0)
+			local speed = camSpeed * 30 * dt
+			if math.abs(fcSmoothMoveX) > 0.001 or math.abs(fcSmoothMoveY) > 0.001 then
+				camPos = camPos + rotCF.LookVector * fcSmoothMoveY * speed + rotCF.RightVector * fcSmoothMoveX * speed
+			end
+			Camera.CFrame = CFrame.new(camPos) * rotCF
+		end)
+	else
+		if fcConnection then fcConnection:Disconnect() fcConnection = nil end
+		for _, c in pairs(fcInputConns) do pcall(function() c:Disconnect() end) end
+		fcInputConns = {}
+		Camera.CameraType = Enum.CameraType.Custom
+		local char = LocalPlayer.Character
+		if char then
+			local hrp = char:FindFirstChild("HumanoidRootPart")
+			local hum = char:FindFirstChildOfClass("Humanoid")
+			if hrp then hrp.Anchored = false end
+			if hum then hum.WalkSpeed = 16 hum.JumpPower = 50 end
+		end
+		fcMoveX, fcMoveY, fcLookX, fcLookY = 0, 0, 0, 0
+		fcSmoothMoveX, fcSmoothMoveY, fcSmoothLookX, fcSmoothLookY = 0, 0, 0, 0
+		fcLastRightPos = nil
+		fcLeftTouch = nil
+		fcRightTouch = nil
+	end
+end)
+
+fcTPBtn.MouseButton1Click:Connect(function()
+	if not freecamEnabled then return end
+	local char = LocalPlayer.Character
+	if char then
+		local hrp = char:FindFirstChild("HumanoidRootPart")
+		local hum = char:FindFirstChildOfClass("Humanoid")
+		if hrp and hum then
+			hrp.CFrame = CFrame.new(Camera.CFrame.Position + Vector3.new(0, 3, 0))
+			hrp.Velocity = Vector3.zero
+			hum.WalkSpeed = 0
+			hum.JumpPower = 0
+		end
+	end
+end)
+
+fcSpdUp.MouseButton1Click:Connect(function()
+	camSpeed = math.min(camSpeed + 0.5, 10)
+	fcSpeedLabel.Text = string.format("Cam Spd: %.1fx", camSpeed)
+end)
+fcSpdDown.MouseButton1Click:Connect(function()
+	camSpeed = math.max(camSpeed - 0.5, 0.5)
+	fcSpeedLabel.Text = string.format("Cam Spd: %.1fx", camSpeed)
+end)
+end -- akhir pembungkus (hemat variabel local)
+
+do -- pembungkus agar tidak mepet batas 200 variabel local
+local isSpectating = false
+local currentTargetIndex = 1
+local specPlayerList = {}
+
+local SpecNavBtnContainer = Instance.new("Frame", screenGui)
+SpecNavBtnContainer.Size = UDim2.new(1, 0, 0, 60)
+SpecNavBtnContainer.Position = UDim2.new(0, 0, 0.5, -30)
+SpecNavBtnContainer.BackgroundTransparency = 1
+SpecNavBtnContainer.ZIndex = 40
+
+local SpecBtnPrev = Instance.new("TextButton")
+SpecBtnPrev.Size = UDim2.new(0, 50, 0, 50)
+SpecBtnPrev.Position = UDim2.new(0.15, -25, 0, 0)
+SpecBtnPrev.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+SpecBtnPrev.BackgroundTransparency = 0.2
+SpecBtnPrev.TextColor3 = Color3.fromRGB(0, 0, 0)
+SpecBtnPrev.Text = "<"
+SpecBtnPrev.Font = Enum.Font.GothamBold
+SpecBtnPrev.TextSize = 24
+SpecBtnPrev.Visible = false
+SpecBtnPrev.ZIndex = 41
+SpecBtnPrev.Parent = SpecNavBtnContainer
+Instance.new("UICorner", SpecBtnPrev).CornerRadius = UDim.new(0, 8)
+
+local SpecBtnNext = Instance.new("TextButton")
+SpecBtnNext.Size = UDim2.new(0, 50, 0, 50)
+SpecBtnNext.Position = UDim2.new(0.85, -25, 0, 0)
+SpecBtnNext.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+SpecBtnNext.BackgroundTransparency = 0.2
+SpecBtnNext.TextColor3 = Color3.fromRGB(0, 0, 0)
+SpecBtnNext.Text = ">"
+SpecBtnNext.Font = Enum.Font.GothamBold
+SpecBtnNext.TextSize = 24
+SpecBtnNext.Visible = false
+SpecBtnNext.ZIndex = 41
+SpecBtnNext.Parent = SpecNavBtnContainer
+Instance.new("UICorner", SpecBtnNext).CornerRadius = UDim.new(0, 8)
+
+local SpecUsernameFrame = Instance.new("TextButton")
+SpecUsernameFrame.Size = UDim2.new(0, 200, 0, 35)
+SpecUsernameFrame.Position = UDim2.new(0.5, -100, 0.85, 0)
+SpecUsernameFrame.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+SpecUsernameFrame.BackgroundTransparency = 0.1
+SpecUsernameFrame.Text = ""
+SpecUsernameFrame.Visible = false
+SpecUsernameFrame.ZIndex = 40
+SpecUsernameFrame.Parent = screenGui
+Instance.new("UICorner", SpecUsernameFrame).CornerRadius = UDim.new(0, 6)
+
+local SpecUsernameLabel = Instance.new("TextLabel")
+SpecUsernameLabel.Size = UDim2.new(1, 0, 1, 0)
+SpecUsernameLabel.BackgroundTransparency = 1
+SpecUsernameLabel.TextColor3 = Color3.fromRGB(0, 0, 0)
+SpecUsernameLabel.Text = "No Players"
+SpecUsernameLabel.Font = Enum.Font.GothamBold
+SpecUsernameLabel.TextSize = 16
+SpecUsernameLabel.ZIndex = 41
+SpecUsernameLabel.Parent = SpecUsernameFrame
+
+local function spectatePlayer(targetPlr)
+	if not targetPlr or not targetPlr.Character then return end
+	local hrp = targetPlr.Character:FindFirstChild("HumanoidRootPart")
+	if hrp then
+		Camera.CameraSubject = targetPlr.Character:FindFirstChild("Humanoid") or hrp
+		Camera.CameraType = Enum.CameraType.Custom
+	end
+end
+
+local function refreshSpecPlayerListUI()
+	specPlayerList = {}
+	for _, plr in pairs(Players:GetPlayers()) do
+		if plr ~= LocalPlayer and plr.Character and plr.Character:FindFirstChild("HumanoidRootPart") then
+			table.insert(specPlayerList, plr)
+		end
+	end
+	if currentTargetIndex > #specPlayerList or currentTargetIndex < 1 then currentTargetIndex = 1 end
+	if #specPlayerList > 0 then SpecUsernameLabel.Text = specPlayerList[currentTargetIndex].Name
+	else SpecUsernameLabel.Text = "No Players Available" end
+end
+
+local function setSpectating(on)
+	isSpectating = on
+	specToggleBtn.Text = on and "SPECTATOR: ON" or "SPECTATOR: OFF"
+	specToggleBtn.BackgroundColor3 = on and COLOR_ACCENT or COLOR_BTN_OFF
+	SpecBtnPrev.Visible = on
+	SpecBtnNext.Visible = on
+	SpecUsernameFrame.Visible = on
+	if not on then
+		UI.specPicker.SetSelected(nil)
+		if LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("Humanoid") then
+			Camera.CameraSubject = LocalPlayer.Character.Humanoid
+		end
+	end
+end
+
+-- dipanggil saat pemain dipilih (atau dibatalkan) dari daftar bergaya RouF Fling
+UI.onSpecPick = function(plr)
+	if not plr then
+		if isSpectating then setSpectating(false) end
+		return
+	end
+	refreshSpecPlayerListUI()
+	for i, p in ipairs(specPlayerList) do
+		if p == plr then currentTargetIndex = i break end
+	end
+	SpecUsernameLabel.Text = plr.Name
+	if not isSpectating then setSpectating(true) end
+	UI.specPicker.SetSelected(plr)
+	spectatePlayer(plr)
+end
+
+specToggleBtn.MouseButton1Click:Connect(function()
+	local on = not isSpectating
+	setSpectating(on)
+	if on then
+		refreshSpecPlayerListUI()
+		if #specPlayerList > 0 then
+			UI.specPicker.SetSelected(specPlayerList[currentTargetIndex])
+			spectatePlayer(specPlayerList[currentTargetIndex])
+		end
+	end
+end)
+
+SpecBtnNext.MouseButton1Click:Connect(function()
+	if #specPlayerList == 0 then return end
+	currentTargetIndex = currentTargetIndex + 1
+	if currentTargetIndex > #specPlayerList then currentTargetIndex = 1 end
+	SpecUsernameLabel.Text = specPlayerList[currentTargetIndex].Name
+	UI.specPicker.SetSelected(specPlayerList[currentTargetIndex])
+	if isSpectating then spectatePlayer(specPlayerList[currentTargetIndex]) end
+end)
+
+SpecBtnPrev.MouseButton1Click:Connect(function()
+	if #specPlayerList == 0 then return end
+	currentTargetIndex = currentTargetIndex - 1
+	if currentTargetIndex < 1 then currentTargetIndex = #specPlayerList end
+	SpecUsernameLabel.Text = specPlayerList[currentTargetIndex].Name
+	UI.specPicker.SetSelected(specPlayerList[currentTargetIndex])
+	if isSpectating then spectatePlayer(specPlayerList[currentTargetIndex]) end
+end)
+
+RunService.Heartbeat:Connect(function()
+	if isSpectating and #specPlayerList > 0 then
+		local currentTarget = specPlayerList[currentTargetIndex]
+		if not currentTarget or not currentTarget.Character or not currentTarget.Character:FindFirstChild("HumanoidRootPart") or currentTarget.Character.Humanoid.Health <= 0 then
+			refreshSpecPlayerListUI()
+			if #specPlayerList > 0 then
+				UI.specPicker.SetSelected(specPlayerList[currentTargetIndex])
+				spectatePlayer(specPlayerList[currentTargetIndex])
+			else
+				setSpectating(false)
+			end
+		end
+	end
+end)
+end -- akhir pembungkus (hemat variabel local)
+
+antiLagBtn.MouseButton1Click:Connect(function()
+	antiLagEnabled = not antiLagEnabled
+	antiLagBtn.Text = antiLagEnabled and "ANTI LAG: ON" or "ANTI LAG: OFF"
+	antiLagBtn.BackgroundColor3 = antiLagEnabled and COLOR_ACCENT or COLOR_BTN_OFF
+	if antiLagEnabled then
+		pcall(function()
+			local sky = Lighting:FindFirstChildOfClass("Sky")
+			if sky then sky:Destroy() end
+			Lighting.GlobalShadows = false
+			Lighting.FogEnd = 9e9
+			Lighting.Brightness = 1
+			local bloom = Lighting:FindFirstChildOfClass("BloomEffect")
+			if bloom then bloom.Enabled = false end
+			local sunrays = Lighting:FindFirstChildOfClass("SunRaysEffect")
+			if sunrays then sunrays.Enabled = false end
+		end)
+	end
+end)
+
+boostFPSBtn.MouseButton1Click:Connect(function()
+	boostFPSEnabled = not boostFPSEnabled
+	boostFPSBtn.Text = boostFPSEnabled and "BOOST FPS: ON" or "BOOST FPS: OFF"
+	boostFPSBtn.BackgroundColor3 = boostFPSEnabled and COLOR_ACCENT or COLOR_BTN_OFF
+	if boostFPSEnabled then
+		for _, v in pairs(workspace:GetDescendants()) do
+			if v:IsA("ParticleEmitter") or v:IsA("Smoke") or v:IsA("Fire") or v:IsA("Sparkles") then v.Enabled = false
+			elseif v:IsA("Decal") or v:IsA("Texture") then v.Transparency = 1 end
+		end
+	else
+		for _, v in pairs(workspace:GetDescendants()) do
+			if v:IsA("ParticleEmitter") or v:IsA("Smoke") or v:IsA("Fire") or v:IsA("Sparkles") then v.Enabled = true end
+		end
+	end
+end)
+
+fullbrightBtn.MouseButton1Click:Connect(function()
+	fullbrightEnabled = not fullbrightEnabled
+	fullbrightBtn.Text = fullbrightEnabled and "FULLBRIGHT: ON" or "FULLBRIGHT: OFF"
+	fullbrightBtn.BackgroundColor3 = fullbrightEnabled and COLOR_ACCENT or COLOR_BTN_OFF
+	if fullbrightEnabled then
+		if not _G.FullbrightConn then
+			_G.FullbrightConn = RunService.RenderStepped:Connect(function()
+				if not fullbrightEnabled then return end
+				pcall(function()
+					Lighting.GlobalShadows = false
+					Lighting.FogEnd = 9e9
+					Lighting.Brightness = 2
+					Lighting.ClockTime = 12
+					Lighting.OutdoorAmbient = Color3.fromRGB(150, 150, 150)
+					for _, v in pairs(Lighting:GetChildren()) do
+						if v:IsA("Atmosphere") then v.Density = 0 end
+					end
+				end)
+			end)
+		end
+	else
+		if _G.FullbrightConn then _G.FullbrightConn:Disconnect() _G.FullbrightConn = nil end
+		pcall(function()
+			Lighting.GlobalShadows = true
+			Lighting.FogEnd = 1000
+			Lighting.Brightness = 1
+			Lighting.ClockTime = 14
+			Lighting.OutdoorAmbient = Color3.fromRGB(128, 128, 128)
+			for _, v in pairs(Lighting:GetChildren()) do
+				if v:IsA("Atmosphere") then v.Density = 0.3 end
+			end
+		end)
+	end
+end)
+
+do -- pembungkus agar tidak mepet batas 200 variabel local
+local modes = {"WalkSpeed", "CFrame", "Velocity", "BodyVelocity", "Hybrid"}
+local selectedMode = 1
+sModeBtn.MouseButton1Click:Connect(function()
+	selectedMode = selectedMode % #modes + 1
+	sModeBtn.Text = "Metode: " .. modes[selectedMode]
+end)
+
+local sActive = false
+local sSpeedVal = 100
+local sOrigSpeed = 16
+local sConns = {}
+local sBv = nil
+local sHbConn = nil
+
+local function sCleanup()
+	for _, c in ipairs(sConns) do pcall(function() c:Disconnect() end) end
+	sConns = {}
+	if sBv then pcall(function() sBv:Destroy() end) sBv = nil end
+	if sHbConn then pcall(function() sHbConn:Disconnect() end) sHbConn = nil end
+end
+
+local function getCParts()
+	local char = LocalPlayer.Character
+	if not char then return nil end
+	local hum = char:FindFirstChildOfClass("Humanoid")
+	local hrp = char:FindFirstChild("HumanoidRootPart")
+	return char, hum, hrp
+end
+
+local function startSWalkSpeed()
+	local _, hum = getCParts()
+	if hum then sOrigSpeed = hum.WalkSpeed end
+	sHbConn = RunService.Heartbeat:Connect(function()
+		local _, h = getCParts()
+		if h then h.WalkSpeed = sSpeedVal end
+	end)
+end
+
+local function startSCFrame()
+	sHbConn = RunService.RenderStepped:Connect(function(dt)
+		local _, hum, hrp = getCParts()
+		if not hrp or not hum then return end
+		local moveDir = hum.MoveDirection
+		if moveDir.Magnitude > 0.1 then
+			hrp.CFrame = hrp.CFrame + moveDir * (sSpeedVal * dt * 0.1)
+		end
+	end)
+end
+
+local function startSVelocity()
+	sHbConn = RunService.Heartbeat:Connect(function()
+		local _, hum, hrp = getCParts()
+		if not hrp or not hum then return end
+		local moveDir = hum.MoveDirection
+		if moveDir.Magnitude > 0.1 then
+			local targetVel = moveDir * (sSpeedVal * 0.6)
+			hrp.AssemblyLinearVelocity = Vector3.new(targetVel.X, hrp.AssemblyLinearVelocity.Y, targetVel.Z)
+		end
+	end)
+end
+
+local function startSBodyVelocity()
+	local _, _, hrp = getCParts()
+	if not hrp then return end
+	sBv = Instance.new("BodyVelocity", hrp)
+	sBv.MaxForce = Vector3.new(math.huge, 0, math.huge)
+	sBv.Velocity = Vector3.zero
+	sHbConn = RunService.Heartbeat:Connect(function()
+		local _, hum, h = getCParts()
+		if not sBv or not h or not hum then return end
+		local moveDir = hum.MoveDirection
+		if moveDir.Magnitude > 0.1 then sBv.Velocity = moveDir * (sSpeedVal * 0.6)
+		else sBv.Velocity = Vector3.zero end
+	end)
+end
+
+local function startSHybrid()
+	local _, hum = getCParts()
+	if hum then sOrigSpeed = hum.WalkSpeed end
+	sHbConn = RunService.Heartbeat:Connect(function()
+		local _, h, hrp = getCParts()
+		if h then h.WalkSpeed = sSpeedVal end
+	end)
+	local cfConn = RunService.RenderStepped:Connect(function(dt)
+		local _, hum, hrp = getCParts()
+		if not hrp or not hum then return end
+		local moveDir = hum.MoveDirection
+		if moveDir.Magnitude > 0.1 then
+			hrp.CFrame = hrp.CFrame + moveDir * (sSpeedVal * dt * 0.05)
+		end
+	end)
+	table.insert(sConns, cfConn)
+end
+
+local function startSelectedMode()
+	sCleanup()
+	local mode = modes[selectedMode]
+	if mode == "WalkSpeed" then startSWalkSpeed()
+	elseif mode == "CFrame" then startSCFrame()
+	elseif mode == "Velocity" then startSVelocity()
+	elseif mode == "BodyVelocity" then startSBodyVelocity()
+	elseif mode == "Hybrid" then startSHybrid() end
+end
+
+sToggleBtn.MouseButton1Click:Connect(function()
+	sActive = not sActive
+	if sActive then
+		sToggleBtn.Text = "BYPASS: ON"
+		sToggleBtn.BackgroundColor3 = COLOR_ACCENT
+		startSelectedMode()
+	else
+		sToggleBtn.Text = "BYPASS: OFF"
+		sToggleBtn.BackgroundColor3 = COLOR_BTN_OFF
+		sCleanup()
+		pcall(function()
+			local char = LocalPlayer.Character
+			if char then
+				local hum = char:FindFirstChildOfClass("Humanoid")
+				local hrp = char:FindFirstChild("HumanoidRootPart")
+				if hum then hum.WalkSpeed = sOrigSpeed end
+				if hrp then hrp.AssemblyLinearVelocity = Vector3.new(0, hrp.AssemblyLinearVelocity.y, 0) end
+			end
+		end)
+	end
+end)
+
+local sDragging = false
+local function updateSBar(input)
+	local pos = math.clamp((input.Position.X - sBarHub.AbsolutePosition.X) / sBarHub.AbsoluteSize.X, 0, 1)
+	sSpeedVal = math.floor(16 + (500 - 16) * pos)
+	sFillHub.Size = UDim2.new(pos, 0, 1, 0)
+	sKnobHub.Position = UDim2.new(pos, -7, 0.5, -7)
+	sLabelHub.Text = "Speed: " .. sSpeedVal
+end
+
+speedSliderBg.Active = true
+speedSliderBg.InputBegan:Connect(function(input)
+	if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+		sDragging = true
+		local pg = speedSliderBg.Parent
+		if pg and pg:IsA("ScrollingFrame") then pg.ScrollingEnabled = false end
+		updateSBar(input)
+	end
+end)
+
+UserInputService.InputChanged:Connect(function(input)
+	if sDragging and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
+		updateSBar(input)
+	end
+end)
+
+UserInputService.InputEnded:Connect(function(input)
+	if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+		if sDragging then
+			sDragging = false
+			local pg = speedSliderBg.Parent
+			if pg and pg:IsA("ScrollingFrame") then pg.ScrollingEnabled = true end
+		end
+	end
+end)
+
+LocalPlayer.CharacterAdded:Connect(function()
+	task.wait(1)
+	if sActive then startSelectedMode() end
+end)
+end -- akhir pembungkus (hemat variabel local)
+
+-- Slider Fly Speed (bisa digeser, 10 - 300)
+do
+	local FLY_MIN, FLY_MAX = 10, 300
+	local dragging = false
+	local page = flySliderBg.Parent
+	local function setFromPos(pos)
+		pos = math.clamp(pos, 0, 1)
+		flySpeed = math.floor(FLY_MIN + (FLY_MAX - FLY_MIN) * pos + 0.5)
+		fFill.Size = UDim2.new(pos, 0, 1, 0)
+		fKnob.Position = UDim2.new(pos, -7, 0.5, -7)
+		fLabel.Text = "Fly Speed: " .. flySpeed
+	end
+	local function fromInput(input)
+		setFromPos((input.Position.X - fBar.AbsolutePosition.X) / math.max(fBar.AbsoluteSize.X, 1))
+	end
+	setFromPos((flySpeed - FLY_MIN) / (FLY_MAX - FLY_MIN))
+	flySliderBg.Active = true
+	flySliderBg.InputBegan:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+			dragging = true
+			if page and page:IsA("ScrollingFrame") then page.ScrollingEnabled = false end
+			fromInput(input)
+		end
+	end)
+	UserInputService.InputChanged:Connect(function(input)
+		if dragging and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
+			fromInput(input)
+		end
+	end)
+	UserInputService.InputEnded:Connect(function(input)
+		if dragging and (input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch) then
+			dragging = false
+			if page and page:IsA("ScrollingFrame") then page.ScrollingEnabled = true end
+		end
+	end)
+end
+
+log("Logo ada: " .. tostring(targetParent:FindFirstChild("MazzRouFToolsClean") ~= nil))
+log("MainFrame ada: " .. tostring(screenGui:FindFirstChild("MainFrame") ~= nil))
+log("Animasi status: " .. (animOk and "OK" or "FAIL"))
+log("Music player status: " .. (musicOk and "OK" or "FAIL"))
+print("✅ Mazz RouF Hub v8.2.0 (Aimbot Nearest + Animasi + Music Full + VR) Loaded Successfully!")
